@@ -1,0 +1,17 @@
+/**
+ * SEO World AI — Master Admin Dashboard Stylesheet
+ * Architecture: Clean Component-Based Modules
+ * Theme: Monochromatic White / Gray / Black Gradient (Light Mode)
+ * Hierarchy: 5px to 20px radii scale
+ *
+ * Module Structure:
+ * 1. modules/variables.css  : Color tokens, gray scales, radii, shadows, reset, page title bar
+ * 2. modules/components.css : Hero card, metric stat boxes, card panels, module cards, tables
+ * 3. modules/forms.css      : Form rows, input styles, password toggle, switches, buttons, tabs
+ * 4. modules/ai-engine.css  : Dual-Slot engine cards, searchable comboboxes, test badges & spinners
+ */
+
+@import url('modules/variables.css');
+@import url('modules/components.css');
+@import url('modules/forms.css');
+@import url('modules/ai-engine.css');

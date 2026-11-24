@@ -1,0 +1,305 @@
+/**
+ * SEO World AI — Form Controls & Inputs
+ * Input Fields, Selects, Buttons, Password Toggles, Switches, and Tabs
+ */
+
+/* Form Layouts & Modern Responsive Inputs */
+.sw-form-row {
+    display: flex;
+    margin-bottom: 22px;
+    align-items: flex-start;
+}
+.sw-form-row > label {
+    width: 220px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sw-text-primary);
+    padding-top: 10px;
+    flex-shrink: 0;
+    line-height: 1.4;
+}
+.sw-form-field {
+    flex: 1;
+    min-width: 0;
+}
+.sw-form-field .description {
+    font-size: 12.5px;
+    color: var(--sw-text-muted);
+    margin-top: 6px;
+    line-height: 1.5;
+}
+
+/* Comprehensive Text Input Styling (Overrides WordPress core cramped 30px height & narrow 25em width) */
+.sw-admin-wrap input[type="text"],
+.sw-admin-wrap input[type="password"],
+.sw-admin-wrap input[type="url"],
+.sw-admin-wrap input[type="email"],
+.sw-admin-wrap input[type="search"],
+.sw-admin-wrap input[type="number"],
+.sw-admin-wrap select,
+.sw-admin-wrap textarea,
+.sw-form-field input[type="text"],
+.sw-form-field input[type="password"],
+.sw-form-field input[type="url"],
+.sw-form-field input[type="email"],
+.sw-form-field input[type="search"],
+.sw-form-field input[type="number"],
+.sw-form-field select,
+.sw-form-field textarea {
+    display: block;
+    width: 100%;
+    max-width: 580px;
+    height: auto !important;
+    min-height: 42px !important;
+    padding: 9px 14px !important;
+    font-size: 13.5px !important;
+    line-height: 1.5 !important;
+    color: var(--sw-text-primary) !important;
+    background-color: #ffffff !important;
+    border: 1px solid var(--sw-border) !important;
+    border-radius: var(--sw-radius-sm) !important;
+    box-shadow: var(--sw-shadow-xs) !important;
+    box-sizing: border-box !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    outline: none !important;
+}
+
+/* Full-width stretch for large-text fields and textareas */
+.sw-admin-wrap input.large-text,
+.sw-admin-wrap textarea.large-text,
+.sw-admin-wrap textarea,
+.sw-form-field input.large-text,
+.sw-form-field textarea.large-text,
+.sw-form-field textarea {
+    max-width: 100% !important;
+}
+
+/* WordPress .regular-text override (expand from cramped 25em to modern 580px) */
+.sw-admin-wrap input.regular-text,
+.sw-form-field input.regular-text {
+    width: 100% !important;
+    max-width: 580px !important;
+}
+
+/* Inline flex inputs (e.g. models dropdown next to buttons or short inputs) */
+.sw-form-field div[style*="display:flex"] input,
+.sw-form-field div[style*="display: flex"] input,
+.sw-form-field div[style*="display:flex"] select,
+.sw-form-field div[style*="display: flex"] select {
+    display: inline-block;
+    flex: 1;
+    max-width: none;
+}
+
+/* Monospace font for technical keys, endpoints, and code inputs */
+.sw-admin-wrap input[type="password"],
+.sw-admin-wrap input[placeholder*="sk-"],
+.sw-admin-wrap input[placeholder*="AIzaSy"],
+.sw-admin-wrap input[style*="monospace"],
+.sw-admin-wrap textarea[style*="monospace"],
+.sw-form-field input[type="password"],
+.sw-form-field input[placeholder*="sk-"],
+.sw-form-field input[placeholder*="AIzaSy"],
+.sw-form-field input[style*="monospace"] {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+    font-size: 13px !important;
+    letter-spacing: 0.02em;
+}
+
+/* Hover and Focus States */
+.sw-admin-wrap input[type="text"]:hover,
+.sw-admin-wrap input[type="password"]:hover,
+.sw-admin-wrap input[type="url"]:hover,
+.sw-admin-wrap input[type="email"]:hover,
+.sw-admin-wrap select:hover,
+.sw-admin-wrap textarea:hover {
+    border-color: var(--sw-border-strong) !important;
+}
+
+.sw-admin-wrap input[type="text"]:focus,
+.sw-admin-wrap input[type="password"]:focus,
+.sw-admin-wrap input[type="url"]:focus,
+.sw-admin-wrap input[type="email"]:focus,
+.sw-admin-wrap input[type="search"]:focus,
+.sw-admin-wrap input[type="number"]:focus,
+.sw-admin-wrap select:focus,
+.sw-admin-wrap textarea:focus,
+.sw-form-field input:focus,
+.sw-form-field select:focus,
+.sw-form-field textarea:focus {
+    border-color: var(--sw-black) !important;
+    box-shadow: 0 0 0 2px rgba(9, 9, 11, 0.12) !important;
+    background-color: #ffffff !important;
+}
+
+/* Elegant Placeholder Colors */
+.sw-admin-wrap input::placeholder,
+.sw-admin-wrap textarea::placeholder,
+.sw-form-field input::placeholder,
+.sw-form-field textarea::placeholder {
+    color: var(--sw-text-faint) !important;
+    opacity: 1;
+    font-size: 13px;
+}
+
+/* Select Dropdown Polish with Custom Minimal SVG Caret */
+.sw-admin-wrap select,
+.sw-form-field select {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2371717a%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E') !important;
+    background-repeat: no-repeat !important;
+    background-position: right 14px center !important;
+    background-size: 12px !important;
+    padding-right: 36px !important;
+    cursor: pointer;
+}
+
+/* Password Toggle Wrapper & Eye Button */
+.sw-password-wrap {
+    position: relative;
+    max-width: 580px;
+    width: 100%;
+}
+.sw-password-wrap input {
+    padding-right: 44px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+}
+.sw-toggle-pw {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #71717a !important;
+    cursor: pointer;
+    padding: 6px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--sw-radius-xs);
+    transition: color 0.15s ease, background 0.15s ease;
+}
+.sw-toggle-pw:hover {
+    color: var(--sw-text-primary) !important;
+    background: var(--sw-surface-subtle) !important;
+}
+
+/* Primary Action Buttons */
+.sw-btn-primary {
+    background: var(--sw-black);
+    color: #ffffff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: var(--sw-radius-sm);
+    padding: 9px 18px;
+    min-height: 42px;
+    box-sizing: border-box;
+    border: 1px solid var(--sw-black);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: var(--sw-shadow-sm);
+    transition: all 0.15s;
+}
+.sw-btn-primary:hover {
+    background: #27272a;
+    border-color: #27272a;
+    transform: translateY(-1px);
+}
+.sw-btn-secondary {
+    background: var(--sw-surface);
+    color: var(--sw-text-primary) !important;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: var(--sw-radius-sm);
+    padding: 8px 14px;
+    min-height: 42px;
+    box-sizing: border-box;
+    border: 1px solid var(--sw-border);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+}
+.sw-btn-secondary:hover {
+    background: var(--sw-surface-subtle);
+    border-color: var(--sw-border-strong);
+}
+
+/* PURE MONOCHROME SWITCH (Black / Gray Toggle) */
+.sw-switch {
+    position: relative;
+    display: inline-block;
+    width: 38px;
+    height: 22px;
+}
+.sw-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.sw-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #e4e4e7;
+    transition: .2s ease;
+    border-radius: 22px;
+}
+.sw-slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    transition: .2s ease;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+input:checked + .sw-slider {
+    background-color: var(--sw-black);
+}
+input:checked + .sw-slider:before {
+    transform: translateX(16px);
+}
+
+/* Tab Navigation (Monochrome Minimalist) */
+.sw-tabs-nav {
+    display: flex;
+    background: transparent;
+    border-bottom: 1px solid var(--sw-border);
+    gap: 6px;
+    padding: 0;
+}
+.sw-tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sw-text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+}
+.sw-tab-btn:hover {
+    color: var(--sw-text-primary);
+}
+.sw-tab-btn.active {
+    color: var(--sw-text-primary);
+    border-bottom-color: var(--sw-text-primary);
+}
