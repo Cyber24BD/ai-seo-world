@@ -1,0 +1,16 @@
+{
+  "name": "seo-world-tools",
+  "version": "1.3.0",
+  "description": "Static checks for SEO World AI (no PHP runtime required)",
+  "private": true,
+  "scripts": {
+    "lint": "node php-lint.js ..",
+    "pot": "node make-pot.js",
+    "check": "npm run lint && npm run pot"
+  },
+  "license": "GPL-2.0-or-later",
+  "type": "commonjs",
+  "dependencies": {
+    "php-parser": "^3.7.0"
+  }
+}

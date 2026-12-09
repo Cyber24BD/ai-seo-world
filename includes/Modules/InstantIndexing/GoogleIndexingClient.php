@@ -1,6 +1,7 @@
 <?php
 namespace SeoWorld\Modules\InstantIndexing;
 
+use SeoWorld\Core\Crypto;
 use SeoWorld\Core\Options;
 
 if (!defined('ABSPATH')) {
@@ -75,8 +76,8 @@ class GoogleIndexingClient {
      */
     private static function get_access_token(array $creds): string {
         $now = time();
-        $header = base64_encode(wp_json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
-        $claim = base64_encode(wp_json_encode([
+        $header = Crypto::base64url_encode(wp_json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+        $claim = Crypto::base64url_encode(wp_json_encode([
             'iss'   => $creds['client_email'],
             'scope' => 'https://www.googleapis.com/auth/indexing',
             'aud'   => self::OAUTH_TOKEN_URL,
@@ -91,7 +92,7 @@ class GoogleIndexingClient {
             throw new \Exception(__('Failed to sign JWT with provided Google private key.', 'seo-world'));
         }
 
-        $jwt = $header_claim . '.' . base64_encode($signature);
+        $jwt = $header_claim . '.' . Crypto::base64url_encode($signature);
 
         $response = wp_remote_post(self::OAUTH_TOKEN_URL, [
             'timeout' => 20,

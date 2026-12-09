@@ -43,6 +43,10 @@ class Plugin {
      * Bootstrap all components.
      */
     private function bootstrap() {
+        // 0. Apply pending DB/setting migrations after a plugin update.
+        //    No-op once `seo_world_db_version` matches SEO_WORLD_VERSION.
+        \SeoWorld\Core\Activator::maybe_upgrade();
+
         // 1. Initialize AI Engine
         AiManager::instance();
 

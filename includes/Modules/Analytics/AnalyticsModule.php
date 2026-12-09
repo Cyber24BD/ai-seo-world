@@ -35,5 +35,6 @@ class AnalyticsModule implements ModuleInterface {
     public function init(): void {
         Ga4Tracker::init();
         BingConnector::init();
+        KeywordTracker::init();
     }
 }

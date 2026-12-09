@@ -3,6 +3,7 @@ namespace SeoWorld\Api;
 
 use SeoWorld\AI\AiManager;
 use SeoWorld\Core\Options;
+use SeoWorld\Modules\Analytics\KeywordTracker;
 use SeoWorld\Modules\ContentAnalysis\Analyzer;
 use SeoWorld\Modules\InternalLinking\LinkAnalyzer;
 use SeoWorld\Modules\InstantIndexing\IndexNowClient;
@@ -101,6 +102,24 @@ class RestController {
             'permission_callback' => [__CLASS__, 'check_admin_permission'],
         ]);
 
+        register_rest_route(self::NAMESPACE, '/redirects/export', [
+            'methods'             => 'GET',
+            'callback'            => [__CLASS__, 'handle_export_redirects'],
+            'permission_callback' => [__CLASS__, 'check_admin_permission'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/redirects/import', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_import_redirects'],
+            'permission_callback' => [__CLASS__, 'check_admin_permission'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/redirects/bulk', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_bulk_redirects'],
+            'permission_callback' => [__CLASS__, 'check_admin_permission'],
+        ]);
+
         register_rest_route(self::NAMESPACE, '/404-logs', [
             'methods'             => 'GET',
             'callback'            => [__CLASS__, 'handle_get_404_logs'],
@@ -162,6 +181,37 @@ class RestController {
             'callback'            => [__CLASS__, 'handle_test_bing'],
             'permission_callback' => [__CLASS__, 'check_admin_permission'],
         ]);
+
+        // --- Keyword Research & Rank Tracker Routes (Requires manage_options) ---
+        register_rest_route(self::NAMESPACE, '/ai/keyword-research', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_keyword_research'],
+            'permission_callback' => [__CLASS__, 'check_admin_permission'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/keywords/add', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_add_keyword'],
+            'permission_callback' => [__CLASS__, 'check_admin_permission'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/keywords/delete', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_delete_keyword'],
+            'permission_callback' => [__CLASS__, 'check_admin_permission'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/keywords/refresh', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_refresh_keywords'],
+            'permission_callback' => [__CLASS__, 'check_admin_permission'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/keywords/import-gsc', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_import_gsc_keywords'],
+            'permission_callback' => [__CLASS__, 'check_admin_permission'],
+        ]);
     }
 
     public static function check_edit_permission() {
@@ -202,6 +252,16 @@ class RestController {
         $post_id    = (int) $request->get_param('post_id');
         $post_title = sanitize_text_field($request->get_param('post_title') ?? '');
         $content    = wp_kses_post($request->get_param('content') ?? '');
+
+        // edit_posts is not enough to write meta onto a specific post: a Contributor
+        // must not be able to attach FAQ schema to another author's post.
+        if ($post_id > 0 && !current_user_can('edit_post', $post_id)) {
+            return new \WP_Error(
+                'rest_forbidden',
+                __('Sorry, you are not allowed to edit this post.', 'seo-world'),
+                ['status' => rest_authorization_required_code()]
+            );
+        }
 
         try {
             $result = AiManager::instance()->generate_faqs($post_title, $content);
@@ -369,6 +429,232 @@ class RestController {
         return rest_ensure_response(['success' => (bool) $deleted]);
     }
 
+    public static function handle_export_redirects() {
+        global $wpdb;
+        $table = $wpdb->prefix . 'seo_world_redirects';
+
+        $rows = $wpdb->get_results(
+            "SELECT source_url, target_url, redirect_code, is_regex, status FROM $table ORDER BY id ASC",
+            ARRAY_A
+        );
+        $rows = is_array($rows) ? $rows : [];
+
+        $handle = fopen('php://temp', 'w+');
+        if ($handle === false) {
+            return new \WP_Error('export_failed', __('Could not create the CSV export.', 'seo-world'), ['status' => 500]);
+        }
+
+        fputcsv($handle, ['source_url', 'target_url', 'redirect_code', 'is_regex', 'status'], ',', '"', '');
+        foreach ($rows as $row) {
+            fputcsv($handle, [
+                $row['source_url'],
+                $row['target_url'],
+                (int) $row['redirect_code'],
+                (int) $row['is_regex'],
+                $row['status'],
+            ], ',', '"', '');
+        }
+
+        rewind($handle);
+        $csv = "\xEF\xBB\xBF" . (string) stream_get_contents($handle);
+        fclose($handle);
+
+        return rest_ensure_response([
+            'success'  => true,
+            'filename' => 'seo-world-redirects-' . date('Ymd') . '.csv',
+            'csv'      => $csv,
+        ]);
+    }
+
+    public static function handle_import_redirects(\WP_REST_Request $request) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'seo_world_redirects';
+
+        $csv  = (string) $request->get_param('csv');
+        $mode = sanitize_key($request->get_param('mode') ?? 'skip');
+        $mode = in_array($mode, ['skip', 'update'], true) ? $mode : 'skip';
+
+        if (trim($csv) === '') {
+            return new \WP_Error('invalid_csv', __('No CSV data received.', 'seo-world'), ['status' => 400]);
+        }
+
+        if (strlen($csv) > 5 * 1024 * 1024) {
+            return new \WP_Error('csv_too_large', __('The CSV file is larger than the 5 MB import limit.', 'seo-world'), ['status' => 400]);
+        }
+
+        $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv);
+        $lines = preg_split('/\r\n|\r|\n/', trim($csv));
+
+        if (count($lines) < 2) {
+            return new \WP_Error('invalid_csv', __('The CSV must contain a header row and at least one redirect.', 'seo-world'), ['status' => 400]);
+        }
+
+        $header = str_getcsv((string) array_shift($lines), ',', '"', '');
+        $map = [];
+        foreach ($header as $index => $name) {
+            $name = strtolower(trim((string) $name));
+            if ($name !== '') {
+                $map[$name] = $index;
+            }
+        }
+
+        if (!isset($map['source_url'], $map['target_url'])) {
+            return new \WP_Error('invalid_header', __('The CSV must contain source_url and target_url columns.', 'seo-world'), ['status' => 400]);
+        }
+
+        if (count($lines) > 5000) {
+            return new \WP_Error('too_many_rows', __('A single import is limited to 5,000 rows. Split the file and import it in batches.', 'seo-world'), ['status' => 400]);
+        }
+
+        $imported = 0;
+        $updated = 0;
+        $skipped = 0;
+        $errors = [];
+
+        foreach ($lines as $index => $line) {
+            if (trim($line) === '') {
+                continue;
+            }
+
+            $cells = str_getcsv($line, ',', '"', '');
+            $row_number = $index + 2;
+
+            $source = sanitize_text_field((string) ($cells[$map['source_url']] ?? ''));
+            $target = sanitize_text_field((string) ($cells[$map['target_url']] ?? ''));
+
+            if ($source === '' || $target === '') {
+                $errors[] = sprintf(__('Row %d: source and target are required.', 'seo-world'), $row_number);
+                continue;
+            }
+
+            $source = '/' . ltrim($source, '/');
+
+            $code = 301;
+            if (isset($map['redirect_code'])) {
+                $candidate = (int) ($cells[$map['redirect_code']] ?? 0);
+                if (in_array($candidate, [301, 302, 307, 410, 451], true)) {
+                    $code = $candidate;
+                }
+            }
+
+            $regex = 0;
+            if (isset($map['is_regex'])) {
+                $regex = !empty($cells[$map['is_regex']]) ? 1 : 0;
+            }
+
+            $status = 'active';
+            if (isset($map['status'])) {
+                $candidate_status = strtolower(trim((string) $cells[$map['status']]));
+                if (in_array($candidate_status, ['active', 'disabled'], true)) {
+                    $status = $candidate_status;
+                }
+            }
+
+            $slash_variant = rtrim($source, '/') . '/';
+            $existing = $wpdb->get_var($wpdb->prepare(
+                "SELECT id FROM $table WHERE source_url = %s OR source_url = %s LIMIT 1",
+                $source,
+                $slash_variant
+            ));
+
+            if ($existing) {
+                if ($mode === 'skip') {
+                    $skipped++;
+                    continue;
+                }
+
+                $result = $wpdb->update(
+                    $table,
+                    [
+                        'target_url'    => $target,
+                        'redirect_code' => $code,
+                        'is_regex'      => $regex,
+                        'status'        => $status,
+                    ],
+                    ['id' => (int) $existing],
+                    ['%s', '%d', '%d', '%s'],
+                    ['%d']
+                );
+
+                if ($result === false) {
+                    $errors[] = sprintf(__('Row %d: could not update the existing redirect.', 'seo-world'), $row_number);
+                } else {
+                    $updated++;
+                }
+                continue;
+            }
+
+            $inserted = $wpdb->insert(
+                $table,
+                [
+                    'source_url'    => $source,
+                    'target_url'    => $target,
+                    'redirect_code' => $code,
+                    'is_regex'      => $regex,
+                    'status'        => $status,
+                    'created_at'    => current_time('mysql'),
+                ],
+                ['%s', '%s', '%d', '%d', '%s', '%s']
+            );
+
+            if ($inserted === false) {
+                $errors[] = sprintf(__('Row %d: database insert failed.', 'seo-world'), $row_number);
+            } else {
+                $imported++;
+            }
+        }
+
+        return rest_ensure_response([
+            'success'  => true,
+            'imported' => $imported,
+            'updated'  => $updated,
+            'skipped'  => $skipped,
+            'errors'   => $errors,
+        ]);
+    }
+
+    public static function handle_bulk_redirects(\WP_REST_Request $request) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'seo_world_redirects';
+
+        $action = sanitize_key($request->get_param('action') ?? '');
+
+        $ids = [];
+        foreach ((array) $request->get_param('ids') as $raw_id) {
+            if (is_scalar($raw_id)) {
+                $ids[] = (int) $raw_id;
+            }
+        }
+        $ids = array_values(array_unique(array_filter($ids)));
+
+        if (!in_array($action, ['delete', 'enable', 'disable'], true)) {
+            return new \WP_Error('invalid_action', __('Invalid bulk action.', 'seo-world'), ['status' => 400]);
+        }
+
+        if (empty($ids)) {
+            return new \WP_Error('invalid_ids', __('Select at least one redirect.', 'seo-world'), ['status' => 400]);
+        }
+
+        if (count($ids) > 500) {
+            $ids = array_slice($ids, 0, 500);
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+
+        if ($action === 'delete') {
+            $affected = $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE id IN ($placeholders)", $ids));
+        } else {
+            $status = $action === 'enable' ? 'active' : 'disabled';
+            $args = array_merge([$status], $ids);
+            $affected = $wpdb->query($wpdb->prepare("UPDATE $table SET status = %s WHERE id IN ($placeholders)", $args));
+        }
+
+        return rest_ensure_response([
+            'success'  => $affected !== false,
+            'affected' => (int) $affected,
+        ]);
+    }
+
     public static function handle_get_404_logs() {
         global $wpdb;
         $table = $wpdb->prefix . 'seo_world_404_logs';
@@ -457,5 +743,57 @@ class RestController {
         $key = sanitize_text_field($request->get_param('api_key') ?? '');
         $res = \SeoWorld\Modules\Analytics\BingConnector::test_api_key($key);
         return rest_ensure_response($res);
+    }
+
+    public static function handle_keyword_research(\WP_REST_Request $request) {
+        $seed   = sanitize_text_field($request->get_param('seed_keyword') ?? '');
+        $locale = sanitize_text_field($request->get_param('locale') ?? Options::get('ai_language', 'en'));
+        $force  = (bool) $request->get_param('force_refresh');
+
+        if ($seed === '') {
+            return new \WP_Error('invalid_seed', __('A seed keyword is required.', 'seo-world'), ['status' => 400]);
+        }
+
+        $cache_key = 'seo_world_keyword_research_' . md5(strtolower($seed) . '|' . $locale);
+
+        if (!$force) {
+            $cached = get_transient($cache_key);
+            if (!empty($cached) && is_array($cached)) {
+                return rest_ensure_response(['success' => true, 'cached' => true, 'data' => $cached]);
+            }
+        }
+
+        try {
+            $result = AiManager::instance()->research_keywords($seed, $locale);
+            set_transient($cache_key, $result['data'], 7 * DAY_IN_SECONDS);
+            return rest_ensure_response(['success' => true, 'cached' => false, 'data' => $result['data']]);
+        } catch (\Exception $e) {
+            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+        }
+    }
+
+    public static function handle_add_keyword(\WP_REST_Request $request) {
+        $keyword = sanitize_text_field($request->get_param('keyword') ?? '');
+        $source  = sanitize_key($request->get_param('source') ?? 'manual');
+
+        return rest_ensure_response(KeywordTracker::add_keyword($keyword, $source));
+    }
+
+    public static function handle_delete_keyword(\WP_REST_Request $request) {
+        $id = (int) $request->get_param('id');
+
+        if ($id <= 0) {
+            return new \WP_Error('invalid_id', __('A valid keyword ID is required.', 'seo-world'), ['status' => 400]);
+        }
+
+        return rest_ensure_response(['success' => KeywordTracker::delete_keyword($id)]);
+    }
+
+    public static function handle_refresh_keywords() {
+        return rest_ensure_response(KeywordTracker::refresh_all());
+    }
+
+    public static function handle_import_gsc_keywords() {
+        return rest_ensure_response(KeywordTracker::import_top_gsc_queries());
     }
 }

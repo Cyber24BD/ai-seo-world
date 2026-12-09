@@ -5,10 +5,14 @@ if (!defined('ABSPATH')) {
 use SeoWorld\Core\Options;
 use SeoWorld\Admin\Icons;
 use SeoWorld\Modules\Analytics\SearchConsoleClient;
+use SeoWorld\Modules\Analytics\KeywordTracker;
 
 $opts = Options::get();
 $gsc_data = SearchConsoleClient::get_performance_data(false);
 $is_demo = !empty($gsc_data['is_demo']);
+
+$tracked_keywords = KeywordTracker::get_tracked_keywords();
+$bing_connected = !empty($opts['bing_api_key']);
 
 $ga4_id      = $opts['ga4_measurement_id'] ?? '';
 $gtm_id      = $opts['gtm_container_id'] ?? '';
@@ -31,6 +35,19 @@ $pin_ver     = $opts['pinterest_verification'] ?? '';
             <p><?php _e('Direct integration with Google Analytics 4 (GA4), Google Search Console API, Bing Webmaster Tools, and Microsoft Clarity.', 'seo-world'); ?></p>
         </div>
     </div>
+
+    <div class="sw-tabs-nav" style="margin-bottom: 24px;">
+        <button type="button" class="sw-tab-btn active" data-tab="tab-performance">
+            <?php echo Icons::get('activity', 15); ?>
+            <span><?php _e('Performance & Settings', 'seo-world'); ?></span>
+        </button>
+        <button type="button" class="sw-tab-btn" data-tab="tab-keyword-tracker">
+            <?php echo Icons::get('trending-up', 15); ?>
+            <span><?php _e('Keyword Tracker', 'seo-world'); ?> (<?php echo count($tracked_keywords); ?>)</span>
+        </button>
+    </div>
+
+    <div class="sw-tab-content active" id="tab-performance">
 
     <!-- HERO CARD (20px radius, black-gray gradient) -->
     <div class="sw-hero-card">
@@ -294,4 +311,180 @@ $pin_ver     = $opts['pinterest_verification'] ?? '';
             </button>
         </p>
     </form>
+
+    </div><!-- /#tab-performance -->
+
+    <div class="sw-tab-content" id="tab-keyword-tracker">
+        <?php if ($is_demo): ?>
+            <div class="notice notice-warning" style="border-left-color:#f59e0b; background:#fffbeb; border-radius:6px; padding:12px 16px; margin-bottom:24px;">
+                <p style="font-weight:600; color:#92400e; margin:0;"><?php echo esc_html($gsc_data['status_message'] ?? __('Google Search Console is not connected. Google rankings stay empty until it is configured.', 'seo-world')); ?></p>
+            </div>
+        <?php endif; ?>
+
+        <div class="sw-card-panel" style="margin-bottom:24px;">
+            <div class="sw-card-panel-header">
+                <div class="sw-panel-title-group">
+                    <div class="sw-panel-icon-circle">
+                        <?php echo Icons::get('sparkles', 18); ?>
+                    </div>
+                    <div>
+                        <h2><?php _e('AI Keyword Research', 'seo-world'); ?></h2>
+                        <p><?php _e('Expand a seed keyword into clustered ideas. Volume and difficulty are qualitative estimates — no paid keyword database required.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sw-card-panel-body">
+                <form id="sw-form-kw-research" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+                    <div style="flex:2; min-width:240px;">
+                        <label for="sw_kw_seed" style="display:block; font-size:13px; font-weight:600; margin-bottom:6px;"><?php _e('Seed Keyword', 'seo-world'); ?></label>
+                        <input type="text" id="sw_kw_seed" style="width:100%;" placeholder="<?php esc_attr_e('e.g. wordpress seo plugin', 'seo-world'); ?>" required />
+                    </div>
+                    <div>
+                        <button type="submit" class="sw-btn-primary" id="sw-btn-kw-research">
+                            <?php echo Icons::get('sparkles', 15); ?>
+                            <span><?php _e('Research Keywords', 'seo-world'); ?></span>
+                        </button>
+                    </div>
+                </form>
+                <p id="sw-kw-research-status" style="margin:12px 0 0; font-size:13px; color:#71717a;"></p>
+                <div id="sw-kw-research-results" style="display:none; margin-top:20px;"></div>
+            </div>
+        </div>
+
+        <div class="sw-card-panel">
+            <div class="sw-card-panel-header">
+                <div class="sw-panel-title-group">
+                    <div class="sw-panel-icon-circle">
+                        <?php echo Icons::get('trending-up', 18); ?>
+                    </div>
+                    <div>
+                        <h2><?php _e('SERP Rank Tracker', 'seo-world'); ?></h2>
+                        <p>
+                            <?php
+                            printf(
+                                esc_html__('Positions captured daily from Google Search Console%1$s. %2$d keywords tracked.', 'seo-world'),
+                                $bing_connected ? esc_html__(' and Bing Webmaster', 'seo-world') : '',
+                                (int) count($tracked_keywords)
+                            );
+                            ?>
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="sw-btn-secondary" id="sw-btn-import-gsc-keywords" style="padding:6px 12px; font-size:12px;">
+                        <?php echo Icons::get('download', 13); ?>
+                        <span><?php _e('Import Top 20 GSC Queries', 'seo-world'); ?></span>
+                    </button>
+                    <button type="button" class="sw-btn-secondary" id="sw-btn-refresh-keywords" style="padding:6px 12px; font-size:12px;">
+                        <?php echo Icons::get('refresh', 13); ?>
+                        <span><?php _e('Refresh Rankings', 'seo-world'); ?></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sw-card-panel-body">
+                <form id="sw-form-add-keyword" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap; margin-bottom:20px;">
+                    <div style="flex:2; min-width:240px;">
+                        <label for="sw_new_keyword" style="display:block; font-size:13px; font-weight:600; margin-bottom:6px;"><?php _e('Add a Keyword', 'seo-world'); ?></label>
+                        <input type="text" id="sw_new_keyword" style="width:100%;" placeholder="<?php esc_attr_e('e.g. best seo plugin', 'seo-world'); ?>" required />
+                    </div>
+                    <div>
+                        <button type="submit" class="sw-btn-black">
+                            <?php echo Icons::get('check', 15); ?>
+                            <span><?php _e('Track Keyword', 'seo-world'); ?></span>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="sw-table-wrapper">
+                    <table class="sw-clean-table" id="sw-table-keywords">
+                        <thead>
+                            <tr>
+                                <th width="28%"><?php _e('Keyword', 'seo-world'); ?></th>
+                                <th width="10%"><?php _e('Google Pos', 'seo-world'); ?></th>
+                                <th width="10%"><?php _e('Bing Pos', 'seo-world'); ?></th>
+                                <th width="10%"><?php _e('Google Δ (7d)', 'seo-world'); ?></th>
+                                <th width="9%"><?php _e('Clicks', 'seo-world'); ?></th>
+                                <th width="11%"><?php _e('Impressions', 'seo-world'); ?></th>
+                                <th width="14%"><?php _e('Last Checked', 'seo-world'); ?></th>
+                                <th width="8%"><?php _e('Action', 'seo-world'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($tracked_keywords)): ?>
+                                <tr><td colspan="8" style="text-align:center; padding:32px; color:#71717a;"><?php _e('No keywords tracked yet. Add one above or import your top Search Console queries.', 'seo-world'); ?></td></tr>
+                            <?php else: ?>
+                                <?php foreach ($tracked_keywords as $kw): ?>
+                                    <?php
+                                    $google_pos = ($kw['google_position'] === null || $kw['google_position'] === '') ? null : (float) $kw['google_position'];
+                                    $bing_pos = ($kw['bing_position'] === null || $kw['bing_position'] === '') ? null : (float) $kw['bing_position'];
+                                    $delta = $kw['google_change_7d'];
+
+                                    if ($delta === null) {
+                                        $delta_label = '—';
+                                        $delta_color = '#a1a1aa';
+                                    } elseif ($delta < 0) {
+                                        $delta_label = '&uarr; ' . number_format_i18n(abs($delta), 1);
+                                        $delta_color = '#16a34a';
+                                    } elseif ($delta > 0) {
+                                        $delta_label = '&darr; ' . number_format_i18n($delta, 1);
+                                        $delta_color = '#dc2626';
+                                    } else {
+                                        $delta_label = '0.0';
+                                        $delta_color = '#71717a';
+                                    }
+
+                                    $total_clicks = (int) $kw['google_clicks'] + (int) $kw['bing_clicks'];
+                                    $total_impressions = (int) $kw['google_impressions'] + (int) $kw['bing_impressions'];
+                                    ?>
+                                    <tr id="row-keyword-<?php echo esc_attr($kw['id']); ?>">
+                                        <td><strong><?php echo esc_html($kw['keyword']); ?></strong></td>
+                                        <td>
+                                            <?php if ($google_pos === null): ?>
+                                                <span style="color:#a1a1aa;">—</span>
+                                            <?php else: ?>
+                                                <span class="sw-code-badge"><?php echo esc_html(number_format_i18n($google_pos, 1)); ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($bing_pos === null): ?>
+                                                <span style="color:#a1a1aa;">—</span>
+                                            <?php else: ?>
+                                                <span class="sw-code-badge"><?php echo esc_html(number_format_i18n($bing_pos, 1)); ?></span>
+                                                <?php if ($kw['bing_change_7d'] !== null && (float) $kw['bing_change_7d'] !== 0.0): ?>
+                                                    <span style="display:block; font-size:10.5px; margin-top:2px; color:<?php echo $kw['bing_change_7d'] < 0 ? '#16a34a' : '#dc2626'; ?>;">
+                                                        <?php echo $kw['bing_change_7d'] < 0 ? '&uarr;' : '&darr;'; ?> <?php echo esc_html(number_format_i18n(abs($kw['bing_change_7d']), 1)); ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><span style="font-weight:700; color:<?php echo esc_attr($delta_color); ?>;"><?php echo $delta_label; ?></span></td>
+                                        <td><?php echo esc_html(number_format_i18n($total_clicks)); ?></td>
+                                        <td><?php echo esc_html(number_format_i18n($total_impressions)); ?></td>
+                                        <td>
+                                            <?php if (!empty($kw['last_checked'])): ?>
+                                                <span style="color:#71717a;"><?php echo esc_html(human_time_diff(strtotime($kw['last_checked']), current_time('timestamp'))) . ' ago'; ?></span>
+                                            <?php else: ?>
+                                                <span style="color:#a1a1aa;">—</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <button type="button" class="sw-btn-icon-danger sw-btn-delete-keyword" data-id="<?php echo esc_attr($kw['id']); ?>" title="<?php esc_attr_e('Delete', 'seo-world'); ?>">
+                                                <?php echo Icons::get('trash', 15); ?>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p style="margin:12px 0 0; font-size:12px; color:#71717a;">
+                    <?php _e('Positions reflect this site only. A dash means the keyword had no impressions in the recent window. Snapshots refresh daily via WP-Cron and on demand.', 'seo-world'); ?>
+                </p>
+            </div>
+        </div>
+    </div><!-- /#tab-keyword-tracker -->
 </div>

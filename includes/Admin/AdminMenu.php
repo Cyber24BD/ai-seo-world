@@ -160,7 +160,10 @@ class AdminMenu {
             return;
         }
 
-        $post_data = $_POST['seo_world'] ?? [];
+        // WordPress slashes all request data: unslash before sanitizing so apostrophes,
+        // backslashes and robots.txt paths are stored exactly as typed.
+        $post_data = wp_unslash($_POST['seo_world'] ?? []);
+        $post_data = is_array($post_data) ? $post_data : [];
         $current = Options::get();
 
         foreach ($post_data as $key => $val) {
@@ -194,10 +197,10 @@ class AdminMenu {
 
         // Special fields
         if (isset($_POST['seo_world_google_json'])) {
-            $current['google_indexing_json'] = sanitize_textarea_field($_POST['seo_world_google_json']);
+            $current['google_indexing_json'] = sanitize_textarea_field(wp_unslash($_POST['seo_world_google_json']));
         }
         if (isset($_POST['seo_world_custom_robots'])) {
-            $current['custom_robots_txt'] = sanitize_textarea_field($_POST['seo_world_custom_robots']);
+            $current['custom_robots_txt'] = sanitize_textarea_field(wp_unslash($_POST['seo_world_custom_robots']));
         }
         if (isset($_POST['seo_world_social_profiles_text'])) {
             $lines = preg_split('/\r\n|\r|\n/', (string) wp_unslash($_POST['seo_world_social_profiles_text']));
@@ -208,7 +211,7 @@ class AdminMenu {
         update_option(Options::OPTION_KEY, $current);
 
         // Redirect back with success message
-        wp_safe_redirect(add_query_arg(['page' => sanitize_text_field($_GET['page'] ?? 'seo-world-settings'), 'updated' => 'true'], admin_url('admin.php')));
+        wp_safe_redirect(add_query_arg(['page' => sanitize_key(wp_unslash($_GET['page'] ?? 'seo-world-settings')), 'updated' => 'true'], admin_url('admin.php')));
         exit;
     }
 }

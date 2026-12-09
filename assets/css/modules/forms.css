@@ -303,3 +303,9 @@ input:checked + .sw-slider:before {
     color: var(--sw-text-primary);
     border-bottom-color: var(--sw-text-primary);
 }
+.sw-tab-content {
+    display: none;
+}
+.sw-tab-content.active {
+    display: block;
+}

@@ -13,8 +13,33 @@ class Activator {
      * Run activation processes.
      */
     public static function activate() {
+        self::maybe_upgrade(true);
+
+        // Flush rewrite rules for sitemaps and custom endpoints
+        flush_rewrite_rules();
+    }
+
+    /**
+     * Run schema and default-option migrations when the plugin files are newer
+     * than the installed database version.
+     *
+     * Runs on every request but exits immediately once the stored version matches,
+     * so a normal page load costs a single autoloaded option lookup. This covers
+     * updates applied by the WP updater, FTP or WP-CLI, which never fire the
+     * activation hook and would otherwise miss new tables and columns.
+     *
+     * @param bool $force Run even when the stored version is current (used on activation).
+     */
+    public static function maybe_upgrade($force = false) {
+        $stored = (string) get_option('seo_world_db_version', '0');
+
+        if (!$force && version_compare($stored, SEO_WORLD_VERSION, '>=')) {
+            return;
+        }
+
         self::create_tables();
         self::init_default_options();
+        self::schedule_events();
 
         // Generate IndexNow key if missing
         if (!Options::get('indexnow_api_key')) {
@@ -22,8 +47,16 @@ class Activator {
             Options::set('indexnow_api_key', strtolower($key));
         }
 
-        // Flush rewrite rules for sitemaps and custom endpoints
-        flush_rewrite_rules();
+        update_option('seo_world_db_version', SEO_WORLD_VERSION);
+    }
+
+    /**
+     * Register the daily maintenance cron event if it is not already scheduled.
+     */
+    public static function schedule_events() {
+        if (!wp_next_scheduled('seo_world_daily_maintenance')) {
+            wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'seo_world_daily_maintenance');
+        }
     }
 
     /**
@@ -83,7 +116,42 @@ class Activator {
         ) $charset_collate;";
         dbDelta($sql_ai_logs);
 
-        update_option('seo_world_db_version', SEO_WORLD_VERSION);
+        // 4. Tracked Keywords Table
+        $table_keywords = $wpdb->prefix . 'seo_world_keywords';
+        $sql_keywords = "CREATE TABLE $table_keywords (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            keyword varchar(191) NOT NULL,
+            source varchar(20) NOT NULL DEFAULT 'manual',
+            google_position decimal(6,2) DEFAULT NULL,
+            google_clicks int(11) NOT NULL DEFAULT 0,
+            google_impressions int(11) NOT NULL DEFAULT 0,
+            google_ctr decimal(6,2) NOT NULL DEFAULT 0,
+            bing_position decimal(6,2) DEFAULT NULL,
+            bing_clicks int(11) NOT NULL DEFAULT 0,
+            bing_impressions int(11) NOT NULL DEFAULT 0,
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_checked datetime DEFAULT NULL,
+            PRIMARY KEY  (id),
+            UNIQUE KEY keyword (keyword)
+        ) $charset_collate;";
+        dbDelta($sql_keywords);
+
+        // 5. Keyword Ranking History Table
+        $table_keyword_history = $wpdb->prefix . 'seo_world_keyword_history';
+        $sql_keyword_history = "CREATE TABLE $table_keyword_history (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            keyword_id bigint(20) unsigned NOT NULL,
+            source varchar(20) NOT NULL DEFAULT 'google',
+            position decimal(6,2) DEFAULT NULL,
+            clicks int(11) NOT NULL DEFAULT 0,
+            impressions int(11) NOT NULL DEFAULT 0,
+            ctr decimal(6,2) NOT NULL DEFAULT 0,
+            captured_at date NOT NULL,
+            PRIMARY KEY  (id),
+            UNIQUE KEY keyword_source_date (keyword_id, source, captured_at),
+            KEY captured_at (captured_at)
+        ) $charset_collate;";
+        dbDelta($sql_keyword_history);
     }
 
     /**

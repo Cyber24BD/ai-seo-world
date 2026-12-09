@@ -96,6 +96,8 @@ class Options {
             'redirect_404_custom'  => '',
             'log_404_enabled'      => 1,
             'log_404_limit'        => 500,
+            'log_404_retention_days' => 90,
+            'log_404_anonymize_ip' => 1,
 
             // Internal Linking
             'internal_link_min_words' => 300,
@@ -115,6 +117,9 @@ class Options {
             'baidu_verification'       => '',
             'yandex_verification'      => '',
             'pinterest_verification'   => '',
+
+            // Keyword Rank Tracker
+            'keyword_tracker_retention_days' => 180,
         ];
     }
 

@@ -176,19 +176,21 @@ class YoastImporter implements ImporterInterface {
                     continue;
                 }
 
-                $wpdb->insert(
+                $inserted = $wpdb->insert(
                     $target_table,
                     [
                         'source_url'    => $source,
                         'target_url'    => $target,
                         'redirect_code' => $code,
                         'is_regex'      => 0,
-                        'is_active'     => 1,
+                        'status'        => 'active',
                         'created_at'    => current_time('mysql'),
                     ],
-                    ['%s', '%s', '%d', '%d', '%d', '%s']
+                    ['%s', '%s', '%d', '%d', '%s', '%s']
                 );
-                $migrated++;
+                if ($inserted !== false) {
+                    $migrated++;
+                }
             }
         }
 
@@ -209,19 +211,21 @@ class YoastImporter implements ImporterInterface {
                     continue;
                 }
 
-                $wpdb->insert(
+                $inserted = $wpdb->insert(
                     $target_table,
                     [
                         'source_url'    => $source,
                         'target_url'    => $target,
                         'redirect_code' => $code,
                         'is_regex'      => 0,
-                        'is_active'     => 1,
+                        'status'        => 'active',
                         'created_at'    => current_time('mysql'),
                     ],
-                    ['%s', '%s', '%d', '%d', '%d', '%s']
+                    ['%s', '%s', '%d', '%d', '%s', '%s']
                 );
-                $migrated++;
+                if ($inserted !== false) {
+                    $migrated++;
+                }
             }
         }
 

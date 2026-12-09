@@ -184,4 +184,41 @@ Output strictly valid JSON:
 }
 PROMPT;
     }
+
+    /**
+     * Prompt for expanding a seed keyword into a clustered keyword plan.
+     */
+    public static function keyword_research(string $seed_keyword, string $locale = 'en', int $count = 20): string {
+        return <<<PROMPT
+You are an SEO keyword strategist. Expand this seed keyword into a clustered keyword plan.
+Language / locale: {$locale}
+Seed Keyword: "{$seed_keyword}"
+Generate approximately {$count} keywords.
+
+Requirements:
+1. Cover distinct search intents and sub-topics; group related phrases into topic clusters.
+2. volume_estimate and difficulty are qualitative estimates only. Never invent exact search volumes or third-party scores.
+3. suggested_title must be a natural article title (max 60 characters) targeting that keyword.
+4. Write all keywords in the seed keyword's language.
+
+Output strictly valid JSON:
+{
+  "seed_keyword": "{$seed_keyword}",
+  "keywords": [
+    {
+      "keyword": "long-tail phrase",
+      "intent": "Informational | Commercial | Transactional | Navigational",
+      "volume_estimate": "high | medium | low",
+      "difficulty": "easy | medium | hard",
+      "cluster": "sub-topic label",
+      "suggested_title": "Article title using this keyword"
+    }
+  ],
+  "clusters": [
+    {"name": "sub-topic label", "keywords": ["kw 1", "kw 2"]}
+  ],
+  "lsi_terms": ["term 1", "term 2", "term 3", "term 4", "term 5"]
+}
+PROMPT;
+    }
 }

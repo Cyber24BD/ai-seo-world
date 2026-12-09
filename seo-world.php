@@ -3,7 +3,7 @@
  * Plugin Name:       SEO World AI — Next-Gen AI-Native WordPress SEO Suite
  * Plugin URI:        https://seoworld.ai
  * Description:       Enterprise-grade, AI-native WordPress SEO suite competing with Rank Math and Yoast. Features multi-provider AI (OpenAI, Gemini, Claude, DeepSeek), 0-100 real-time content scoring, automated JSON-LD schema, XML sitemaps, 404/redirect manager, instant indexing, and intelligent internal linking.
- * Version:           1.2.1
+ * Version:           1.3.0
  * Author:            SEO World Team
  * Author URI:        https://seoworld.ai
  * License:           GPL-2.0+
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('SEO_WORLD_VERSION', '1.2.1');
+define('SEO_WORLD_VERSION', '1.3.0');
 define('SEO_WORLD_FILE', __FILE__);
 define('SEO_WORLD_PATH', plugin_dir_path(__FILE__));
 define('SEO_WORLD_URL', plugin_dir_url(__FILE__));

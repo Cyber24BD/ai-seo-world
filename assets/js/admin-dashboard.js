@@ -951,5 +951,393 @@
                 }
             });
         });
+
+        // 11. Keyword Tracker: Helpers
+        function escapeHtml(value) {
+            return $('<div>').text(value === null || value === undefined ? '' : String(value)).html();
+        }
+
+        function escapeAttr(value) {
+            return escapeHtml(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function renderKeywordResearch(data, $container) {
+            const keywords = data.keywords || [];
+            let html = '<div class="sw-table-wrapper"><table class="sw-clean-table"><thead><tr>';
+            html += '<th>Keyword</th><th>Intent</th><th>Volume</th><th>Difficulty</th><th>Cluster</th><th>Suggested Title</th><th>Action</th>';
+            html += '</tr></thead><tbody>';
+
+            if (!keywords.length) {
+                html += '<tr><td colspan="7" style="text-align:center; padding:24px; color:#71717a;">No keywords returned.</td></tr>';
+            } else {
+                keywords.forEach(function(item) {
+                    html += '<tr>';
+                    html += '<td><strong>' + escapeHtml(item.keyword) + '</strong></td>';
+                    html += '<td>' + escapeHtml(item.intent) + '</td>';
+                    html += '<td>' + escapeHtml(item.volume_estimate) + '</td>';
+                    html += '<td>' + escapeHtml(item.difficulty) + '</td>';
+                    html += '<td>' + escapeHtml(item.cluster) + '</td>';
+                    html += '<td>' + escapeHtml(item.suggested_title) + '</td>';
+                    html += '<td><button type="button" class="sw-btn-secondary sw-btn-track-keyword" data-keyword="' + escapeAttr(item.keyword) + '" style="padding:4px 10px; font-size:12px;">+ Track</button></td>';
+                    html += '</tr>';
+                });
+            }
+
+            html += '</tbody></table></div>';
+
+            if (data.lsi_terms && data.lsi_terms.length) {
+                html += '<div style="margin-top:16px;"><strong style="font-size:13px;">LSI Terms:</strong><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">';
+                data.lsi_terms.forEach(function(term) {
+                    html += '<span class="sw-tag-pill">' + escapeHtml(term) + '</span>';
+                });
+                html += '</div></div>';
+            }
+
+            $container.html(html);
+        }
+
+        // 12. Keyword Tracker: AI Research
+        $('#sw-form-kw-research').on('submit', function(e) {
+            e.preventDefault();
+            const seed = ($('#sw_kw_seed').val() || '').trim();
+            const $btn = $('#sw-btn-kw-research');
+            const $status = $('#sw-kw-research-status');
+            const $results = $('#sw-kw-research-results');
+
+            if (!seed) {
+                return;
+            }
+
+            $btn.prop('disabled', true);
+            $status.text('Researching "' + seed + '"...');
+            $results.hide().empty();
+
+            $.ajax({
+                url: restUrl + 'ai/keyword-research',
+                method: 'POST',
+                timeout: 90000,
+                beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                data: { seed_keyword: seed },
+                success: function(res) {
+                    $btn.prop('disabled', false);
+                    if (!res.success || !res.data || !res.data.keywords) {
+                        $status.text(res.message || 'Keyword research failed.');
+                        return;
+                    }
+                    $status.text(res.cached ? 'Loaded from the 7-day cache.' : 'Research complete.');
+                    renderKeywordResearch(res.data, $results);
+                    $results.show();
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false);
+                    const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Keyword research request failed.';
+                    $status.text(message);
+                }
+            });
+        });
+
+        // 13. Keyword Tracker: Track from research results
+        $(document).on('click', '.sw-btn-track-keyword', function() {
+            const $btn = $(this);
+            const keyword = $btn.data('keyword');
+
+            if (!keyword) {
+                return;
+            }
+
+            $btn.prop('disabled', true).text('Adding...');
+
+            $.ajax({
+                url: restUrl + 'keywords/add',
+                method: 'POST',
+                beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                data: { keyword: keyword, source: 'ai' },
+                success: function(res) {
+                    if (res.success || /already/i.test(res.message || '')) {
+                        $btn.text('Tracked');
+                    } else {
+                        $btn.prop('disabled', false).text('+ Track');
+                        alert(res.message || 'Could not add the keyword.');
+                    }
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false).text('+ Track');
+                    const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Could not add the keyword.';
+                    alert(message);
+                }
+            });
+        });
+
+        // 14. Keyword Tracker: Add keyword
+        $('#sw-form-add-keyword').on('submit', function(e) {
+            e.preventDefault();
+            const keyword = ($('#sw_new_keyword').val() || '').trim();
+
+            if (!keyword) {
+                return;
+            }
+
+            $.ajax({
+                url: restUrl + 'keywords/add',
+                method: 'POST',
+                beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                data: { keyword: keyword },
+                success: function(res) {
+                    if (res.success) {
+                        location.reload();
+                    } else {
+                        alert(res.message || 'Could not add the keyword.');
+                    }
+                },
+                error: function(xhr) {
+                    const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Could not add the keyword.';
+                    alert(message);
+                }
+            });
+        });
+
+        // 15. Keyword Tracker: Delete keyword
+        $(document).on('click', '.sw-btn-delete-keyword', function() {
+            if (!confirm('Remove this keyword and its ranking history?')) {
+                return;
+            }
+
+            const $btn = $(this);
+            const id = $btn.data('id');
+
+            $.ajax({
+                url: restUrl + 'keywords/delete',
+                method: 'POST',
+                beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                data: { id: id },
+                success: function(res) {
+                    if (res.success) {
+                        $('#row-keyword-' + id).fadeOut(300, function() { $(this).remove(); });
+                    } else {
+                        alert('Could not delete the keyword.');
+                    }
+                },
+                error: function(xhr) {
+                    const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Could not delete the keyword.';
+                    alert(message);
+                }
+            });
+        });
+
+        // 16. Keyword Tracker: Refresh rankings
+        $('#sw-btn-refresh-keywords').on('click', function(e) {
+            e.preventDefault();
+            const $btn = $(this);
+
+            $btn.prop('disabled', true).text('Refreshing...');
+
+            $.ajax({
+                url: restUrl + 'keywords/refresh',
+                method: 'POST',
+                timeout: 90000,
+                beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                success: function(res) {
+                    if (res.success) {
+                        location.reload();
+                    } else {
+                        $btn.prop('disabled', false).text('Refresh Rankings');
+                        alert((res.messages || []).join('\n') || 'Could not refresh keyword rankings.');
+                    }
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false).text('Refresh Rankings');
+                    const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Could not refresh keyword rankings.';
+                    alert(message);
+                }
+            });
+        });
+
+        // 17. Keyword Tracker: Import top Search Console queries
+        $('#sw-btn-import-gsc-keywords').on('click', function(e) {
+            e.preventDefault();
+            const $btn = $(this);
+
+            $btn.prop('disabled', true);
+
+            $.ajax({
+                url: restUrl + 'keywords/import-gsc',
+                method: 'POST',
+                timeout: 60000,
+                beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                success: function(res) {
+                    if (res.success) {
+                        location.reload();
+                    } else {
+                        $btn.prop('disabled', false);
+                        alert(res.message || 'Could not import Search Console queries.');
+                    }
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false);
+                    const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Could not import Search Console queries.';
+                    alert(message);
+                }
+            });
+        });
+
+        // 18. Redirects: Bulk selection
+        function updateRedirectSelectedCount() {
+            const count = $('.sw-redirect-checkbox:checked').length;
+            $('#sw-redirect-selected-count').text(count + ' selected');
+        }
+
+        $('#sw-redirect-select-all').on('change', function() {
+            $('.sw-redirect-checkbox').prop('checked', $(this).is(':checked'));
+            updateRedirectSelectedCount();
+        });
+
+        $(document).on('change', '.sw-redirect-checkbox', function() {
+            const total = $('.sw-redirect-checkbox').length;
+            const checked = $('.sw-redirect-checkbox:checked').length;
+            $('#sw-redirect-select-all').prop('checked', total > 0 && total === checked);
+            updateRedirectSelectedCount();
+        });
+
+        function runBulkRedirectAction(action) {
+            const ids = $('.sw-redirect-checkbox:checked').map(function() {
+                return parseInt($(this).val(), 10);
+            }).get();
+
+            if (!ids.length) {
+                alert('Select at least one redirect first.');
+                return;
+            }
+
+            if (action === 'delete' && !confirm('Delete the selected redirects?')) {
+                return;
+            }
+
+            $.ajax({
+                url: restUrl + 'redirects/bulk',
+                method: 'POST',
+                beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                data: { action: action, ids: ids },
+                success: function(res) {
+                    if (res.success) {
+                        location.reload();
+                    } else {
+                        alert('The bulk action failed.');
+                    }
+                },
+                error: function(xhr) {
+                    const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'The bulk action failed.';
+                    alert(message);
+                }
+            });
+        }
+
+        $('#sw-btn-bulk-delete').on('click', function() { runBulkRedirectAction('delete'); });
+        $('#sw-btn-bulk-enable').on('click', function() { runBulkRedirectAction('enable'); });
+        $('#sw-btn-bulk-disable').on('click', function() { runBulkRedirectAction('disable'); });
+
+        // 19. Redirects: Export CSV
+        $('#sw-btn-export-redirects').on('click', function(e) {
+            e.preventDefault();
+            const $btn = $(this);
+
+            $btn.prop('disabled', true);
+
+            $.ajax({
+                url: restUrl + 'redirects/export',
+                method: 'GET',
+                timeout: 60000,
+                beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                success: function(res) {
+                    $btn.prop('disabled', false);
+
+                    if (!res.success || !res.csv) {
+                        alert('The export did not return any data.');
+                        return;
+                    }
+
+                    const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const $link = $('<a>')
+                        .attr('href', url)
+                        .attr('download', res.filename || 'seo-world-redirects.csv')
+                        .appendTo('body');
+                    $link[0].click();
+                    setTimeout(function() {
+                        URL.revokeObjectURL(url);
+                        $link.remove();
+                    }, 1000);
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false);
+                    const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Export failed.';
+                    alert(message);
+                }
+            });
+        });
+
+        // 20. Redirects: Import CSV
+        $('#sw-btn-import-redirects').on('click', function(e) {
+            e.preventDefault();
+
+            const fileInput = document.getElementById('sw_redirect_csv_file');
+            const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+            const mode = $('#sw_redirect_import_mode').val() || 'skip';
+            const $btn = $(this);
+            const $result = $('#sw-redirect-import-result');
+
+            if (!file) {
+                alert('Choose a CSV file first.');
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function(event) {
+                const csv = event.target.result || '';
+
+                $btn.prop('disabled', true);
+                $result.html('<div class="notice notice-info inline" style="padding:10px;"><p>Importing...</p></div>');
+
+                $.ajax({
+                    url: restUrl + 'redirects/import',
+                    method: 'POST',
+                    timeout: 120000,
+                    beforeSend: function(xhr) { xhr.setRequestHeader('X-WP-Nonce', nonce); },
+                    data: { csv: csv, mode: mode },
+                    success: function(res) {
+                        $btn.prop('disabled', false);
+
+                        if (!res.success) {
+                            $result.html('<div class="notice notice-error inline" style="padding:10px;"><p>' + escapeHtml(res.message || 'Import failed.') + '</p></div>');
+                            return;
+                        }
+
+                        const hasErrors = res.errors && res.errors.length;
+                        const noticeClass = hasErrors ? 'notice-warning' : 'notice-success';
+                        let html = '<div class="notice ' + noticeClass + ' inline" style="padding:10px;"><p><strong>';
+                        html += 'Imported ' + res.imported + ', updated ' + res.updated + ', skipped ' + res.skipped + '.';
+                        html += '</strong></p>';
+
+                        if (hasErrors) {
+                            html += '<p>' + escapeHtml(res.errors.slice(0, 10).join(' ')) + (res.errors.length > 10 ? ' …' : '') + '</p>';
+                        }
+
+                        html += '</div>';
+                        $result.html(html);
+                    },
+                    error: function(xhr) {
+                        $btn.prop('disabled', false);
+                        const message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Import failed.';
+                        $result.html('<div class="notice notice-error inline" style="padding:10px;"><p>' + escapeHtml(message) + '</p></div>');
+                    }
+                });
+            };
+
+            reader.onerror = function() {
+                alert('Could not read the selected file.');
+            };
+
+            reader.readAsText(file, 'UTF-8');
+        });
     });
 })(jQuery);

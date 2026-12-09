@@ -343,4 +343,13 @@ class AiManager {
         $prompt = Prompts::extract_keywords($title, $snippet);
         return $this->generate_json('extract_keywords', $prompt);
     }
+
+    /**
+     * High-level: Expand a seed keyword into a clustered keyword plan
+     */
+    public function research_keywords(string $seed_keyword, string $locale = ''): array {
+        $locale = $locale ?: Options::get('ai_language', 'en');
+        $prompt = Prompts::keyword_research($seed_keyword, $locale);
+        return $this->generate_json('keyword_research', $prompt);
+    }
 }

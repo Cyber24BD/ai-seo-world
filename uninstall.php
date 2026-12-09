@@ -18,6 +18,8 @@ if ($clear_data) {
     $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}seo_world_redirects");
     $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}seo_world_404_logs");
     $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}seo_world_ai_logs");
+    $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}seo_world_keywords");
+    $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}seo_world_keyword_history");
 
     // Delete plugin options
     delete_option('seo_world_options');

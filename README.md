@@ -17,6 +17,8 @@ Built from the ground up around **multi-provider LLM intelligence (OpenAI, Googl
 | **Schema Generation** | Basic JSON-LD | Custom Schema | **Full Graph JSON-LD + Auto AI FAQ Extractor** |
 | **Instant Indexing** | Addon needed | IndexNow / Google API | **Built-in IndexNow + Google API Support** |
 | **301 Redirects & 404s** | Premium only | Built-in | **Built-in with hit tracking and auto-recovery** |
+| **Redirect CSV Import/Export** | No | Premium | **Built-in with bulk enable/disable/delete** |
+| **Keyword Rank Tracking** | Addon / External | Limited | **Built-in GSC + Bing tracker with AI clustering** |
 | **XML Sitemaps** | Basic | XSL Styled | **Ultra-Fast Dynamic Sitemaps + Modern Dark XSL** |
 | **Modular Extensibility** | Monolithic | Modular | **100% Modular with `ModuleInterface` system** |
 
@@ -34,8 +36,9 @@ seo-world/
 │   ├── Autoloader.php                    # PSR-4 Autoloader for SeoWorld\* namespace
 │   ├── Plugin.php                        # Main Singleton Container
 │   ├── Core/
-│   │   ├── Activator.php                 # Database Table Migrations (Redirects, 404s, AI logs)
+│   │   ├── Activator.php                 # Database Table Migrations (Redirects, 404s, AI logs, Keywords)
 │   │   ├── Deactivator.php               # Cleanup & Rewrite flushing
+│   │   ├── Crypto.php                    # base64url JWT helper for Google service accounts
 │   │   └── Options.php                   # Centralized Settings & Module State Manager
 │   ├── AI/
 │   │   ├── ProviderInterface.php         # Unified LLM Provider Contract
@@ -43,7 +46,8 @@ seo-world/
 │   │   ├── Prompts.php                   # SEO-Tuned System & Task Prompt Library
 │   │   ├── TokenTracker.php              # Logs Token Consumption & Estimated Cost in DB
 │   │   └── Providers/
-│   │       ├── OpenAiProvider.php        # GPT-4o, GPT-4o-mini, o3-mini
+│   │       ├── OpenAiProvider.php        # GPT-4o, GPT-4o-mini, o3-mini, any OpenAI-compatible endpoint
+│   │       ├── OpenRouterProvider.php    # 200+ routed models via a single key
 │   │       ├── GeminiProvider.php        # Gemini 1.5 Flash, 2.0 Flash, 1.5 Pro
 │   │       ├── AnthropicProvider.php     # Claude 3.5 Sonnet, Claude 3.5 Haiku
 │   │       └── DeepSeekProvider.php      # DeepSeek-V3, DeepSeek-R1
@@ -78,6 +82,18 @@ seo-world/
 │   │   │   ├── InstantIndexingModule.php
 │   │   │   ├── IndexNowClient.php        # IndexNow protocol (Bing, Yandex, Naver)
 │   │   │   └── GoogleIndexingClient.php  # Google Indexing API via Service Account JSON
+│   │   ├── Analytics/                    # GA4, Search Console, Bing & Clarity connectors
+│   │   │   ├── AnalyticsModule.php
+│   │   │   ├── Ga4Tracker.php            # GA4 / GTM frontend injection with IP anonymization
+│   │   │   ├── SearchConsoleClient.php   # GSC clicks, impressions, CTR, position
+│   │   │   ├── KeywordTracker.php        # Tracked keywords, ranking history & daily snapshots
+│   │   │   └── BingConnector.php         # Bing Webmaster API connectivity
+│   │   ├── Migration/                    # 1-Click importer from competing plugins
+│   │   │   ├── MigrationModule.php
+│   │   │   ├── MigrationEngine.php       # Batched, non-blocking importer
+│   │   │   ├── ImporterInterface.php
+│   │   │   ├── YoastImporter.php
+│   │   │   └── RankMathImporter.php
 │   │   └── Tools/                        # Webmaster Tools
 │   │       ├── ToolsModule.php
 │   │       ├── RobotsTxt.php             # Dynamic robots.txt filter with sitemap pointer
@@ -85,23 +101,31 @@ seo-world/
 │   ├── Api/
 │   │   └── RestController.php            # WordPress REST API Endpoints (/wp-json/seo-world/v1/...)
 │   └── Admin/
-│       ├── AdminMenu.php                 # WordPress Admin Menu & Submenus
+│       ├── AdminMenu.php                 # WordPress Admin Menu, Submenus & settings save
+│       ├── AdminBar.php                  # Frontend/Admin toolbar SEO shortcuts
+│       ├── Icons.php                     # Inline SVG icon set
 │       └── Assets.php                    # Enqueues CSS & JavaScript for Admin & Editor
 ├── assets/
 │   ├── css/
 │   │   ├── admin-dashboard.css           # Premium Admin Dashboard UI
 │   │   └── metabox.css                   # Post Editor Meta Box, SERP simulator & Modal
 │   └── js/
-│       ├── admin-dashboard.js            # Module toggles, API test, redirect & indexing console
+│       ├── admin-dashboard.js            # Module toggles, API test, redirect & indexing console, keyword tracker, CSV import/export
 │       └── editor-metabox.js             # Live 0-100 score, SERP preview, AI generators
-└── templates/
-    ├── dashboard.php                     # Overview Dashboard with metrics & token tracker
-    ├── modules.php                       # Rank Math style Module Toggle Manager
-    ├── settings.php                      # Multi-provider API keys & SEO defaults
-    ├── sitemaps.php                      # Sitemap settings & index links
-    ├── redirects.php                     # Redirect rules table & 404 hit log
-    ├── instant-indexing.php              # Manual submission console & credentials
-    └── tools.php                         # Robots.txt editor & .htaccess inspector
+├── templates/
+│   ├── dashboard.php                     # Overview Dashboard with metrics & token tracker
+│   ├── modules.php                       # Rank Math style Module Toggle Manager
+│   ├── settings.php                      # Multi-provider API keys & SEO defaults
+│   ├── sitemaps.php                      # Sitemap settings & index links
+│   ├── redirects.php                     # Redirect rules table, 404 log & logging rules
+│   ├── instant-indexing.php              # Manual submission console & credentials
+│   ├── analytics.php                     # GA4, Search Console, Bing & Clarity settings
+│   ├── migration.php                     # Yoast / Rank Math import wizard
+│   └── tools.php                         # Robots.txt editor & .htaccess inspector
+├── languages/
+│   └── seo-world.pot                     # Translation template
+└── tools/
+    └── php-lint.js                       # Static PHP syntax check (no PHP runtime needed)
 ```
 
 ---

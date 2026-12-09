@@ -5,7 +5,7 @@ Tags: seo, ai seo, rank math, yoast, schema, xml sitemap, redirections, chatgpt,
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,8 @@ While legacy plugins treat AI as an afterthought or charge monthly subscriptions
 * **Automated JSON-LD Schema Generator**: Full Google Knowledge Graph builder with 23 selectable rich types — Article, NewsArticle, BlogPosting, TechArticle, FAQPage, HowTo, Product, Service, SoftwareApplication, LocalBusiness, Restaurant, Event, Course, JobPosting, Recipe, VideoObject, ImageObject, plus WebSite, Organization, BreadcrumbList, CollectionPage, and AI-extracted FAQPage. Per-type fields, live JSON-LD preview, and Google-valid nesting for reviews and ratings.
 * **Dynamic High-Speed XML Sitemaps**: Automated index sitemap (`/sitemap_index.xml`) with dedicated post, page, category, and image sitemaps plus a sleek XSL browser viewer.
 * **Full Redirection & 404 Monitor**: Create 301, 302, 307, and 410 redirects with regex support, automatically track broken 404 errors, and recover lost link equity.
+* **Keyword Research & SERP Rank Tracker**: AI keyword clustering plus daily Google Search Console and Bing Webmaster position snapshots with 7-day trend deltas.
+* **Redirect CSV Import/Export & Bulk Actions**: Round-trip redirect rules through CSV with skip/update modes and per-row validation, plus bulk enable, disable and delete.
 * **Instant Indexing (IndexNow & Google Indexing API)**: Instantly notify search engines (Bing, Yandex, Naver, Seznam, and Google) the second you publish or update a post.
 * **1-Click SEO Migration Wizard**: Effortlessly transfer all historical metadata, multi-focus keywords, 301/302 redirects, and search console verification keys from Yoast SEO or Rank Math with zero downtime or data loss.
 * **Google Analytics 4 & Search Console Connectors**: Live Search Console performance monitoring (Clicks, Impressions, CTR, Position, Top Queries) inside WordPress, plus GA4 / GTM frontend script injection with admin exclusion and GDPR IP anonymization.
@@ -54,6 +56,21 @@ Yes! SEO World AI includes a dedicated **1-Click Migration Wizard** under `SEO W
 Yes! The plugin fully integrates with both Gutenberg (Block Editor) and the Classic Editor.
 
 == Changelog ==
+
+= 1.3.0 =
+* New: Keyword Tracker tab in Analytics & Webmaster — AI keyword research, tracked-keyword management, daily Google Search Console + Bing Webmaster ranking snapshots, 7-day position deltas and configurable history retention.
+* New: redirect CSV export/import with skip/update modes, row-level validation errors and a 5,000-row import cap.
+* New: bulk redirect actions — select rows to enable, disable or delete.
+* Fixed: Google service-account JWTs used standard base64 instead of base64url, breaking OAuth token exchange for keys whose signature contained +, / or =.
+* Fixed: Yoast and Rank Math redirect migration wrote a non-existent is_active column, so migrated redirects were silently dropped.
+
+= 1.2.2 =
+* Fixed: plugin updates never ran database migrations. Schema, defaults and cron events now upgrade automatically whenever the files are newer than the stored DB version.
+* Fixed: the FAQ generator could write FAQ schema onto a post the current user is not allowed to edit.
+* Fixed: settings dropped apostrophes and backslashes (robots.txt paths, organisation names, social URLs) because request data was sanitized without unslashing first.
+* New: 404 logging rules panel — crawler and exploit-probe filter, IP anonymization (on by default), configurable maximum rows and retention period, pruned daily by WP-Cron.
+* New: languages/seo-world.pot translation template.
+* Docs: README architecture tree now matches the shipped modules (Analytics, Migration, OpenRouter, Admin Bar).
 
 = 1.1.0 =
 * Schema engine rebuilt around a type registry with 23 selectable Schema.org types.

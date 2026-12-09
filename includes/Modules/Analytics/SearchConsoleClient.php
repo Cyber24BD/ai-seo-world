@@ -1,6 +1,7 @@
 <?php
 namespace SeoWorld\Modules\Analytics;
 
+use SeoWorld\Core\Crypto;
 use SeoWorld\Core\Options;
 
 if (!defined('ABSPATH')) {
@@ -124,6 +125,112 @@ class SearchConsoleClient {
     }
 
     /**
+     * Fetch daily query metrics for a set of tracked keywords.
+     *
+     * Unlike get_performance_data(), this never fabricates demo rows: callers
+     * persist the result, so failures must be explicit.
+     *
+     * @param string[] $keywords
+     * @return array{success:bool,is_demo:bool,message:string,keywords:array}
+     */
+    public static function get_keyword_metrics(array $keywords, int $days = 28): array {
+        $tracked = [];
+        foreach ($keywords as $keyword) {
+            $normalized = strtolower(trim((string) $keyword));
+            if ($normalized !== '') {
+                $tracked[$normalized] = true;
+            }
+        }
+
+        $empty = ['success' => false, 'is_demo' => true, 'message' => '', 'keywords' => []];
+
+        if (empty($tracked)) {
+            return $empty;
+        }
+
+        $json_creds = Options::get('google_indexing_json', '');
+        if (empty($json_creds)) {
+            $empty['message'] = __('Google Service Account not configured.', 'seo-world');
+            return $empty;
+        }
+
+        $creds = json_decode($json_creds, true);
+        if (!$creds || empty($creds['client_email']) || empty($creds['private_key'])) {
+            $empty['message'] = __('Invalid Google Service Account JSON.', 'seo-world');
+            return $empty;
+        }
+
+        try {
+            $token = self::get_access_token($creds);
+            $site_url = urlencode(trailingslashit(home_url()));
+            $api_url = self::GSC_API_BASE . $site_url . '/searchAnalytics/query';
+
+            $start_date = date('Y-m-d', strtotime('-' . max(1, $days) . ' days'));
+            $end_date   = date('Y-m-d', strtotime('-1 day'));
+
+            $response = wp_remote_post($api_url, [
+                'timeout' => 30,
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $token,
+                    'Content-Type'  => 'application/json',
+                ],
+                'body' => wp_json_encode([
+                    'startDate'  => $start_date,
+                    'endDate'    => $end_date,
+                    'dimensions' => ['query', 'date'],
+                    'rowLimit'   => 25000,
+                ]),
+            ]);
+
+            if (is_wp_error($response)) {
+                $empty['message'] = $response->get_error_message();
+                return $empty;
+            }
+
+            $code = wp_remote_retrieve_response_code($response);
+            $body = json_decode(wp_remote_retrieve_body($response), true);
+
+            if ($code !== 200 || !empty($body['error'])) {
+                $empty['message'] = $body['error']['message'] ?? sprintf(__('GSC API returned HTTP %d', 'seo-world'), $code);
+                return $empty;
+            }
+
+            $result = [];
+            foreach (($body['rows'] ?? []) as $row) {
+                $query = strtolower(trim((string) ($row['keys'][0] ?? '')));
+                $date  = (string) ($row['keys'][1] ?? '');
+
+                if (!isset($tracked[$query]) || $date === '') {
+                    continue;
+                }
+
+                $metric = [
+                    'date'        => $date,
+                    'clicks'      => (int) ($row['clicks'] ?? 0),
+                    'impressions' => (int) ($row['impressions'] ?? 0),
+                    'ctr'         => round(($row['ctr'] ?? 0) * 100, 2),
+                    'position'    => round((float) ($row['position'] ?? 0), 2),
+                ];
+
+                $result[$query]['history'][] = $metric;
+                if (!isset($result[$query]['latest']) || $date > $result[$query]['latest']['date']) {
+                    $result[$query]['latest'] = $metric;
+                }
+            }
+
+            return [
+                'success'  => true,
+                'is_demo'  => false,
+                'message'  => __('Google Search Console keyword metrics fetched.', 'seo-world'),
+                'keywords' => $result,
+            ];
+        } catch (\Exception $e) {
+            $empty['message'] = $e->getMessage();
+            return $empty;
+        }
+    }
+
+    /**
      * Fallback demonstration metrics with clean indicator.
      */
     private static function get_demo_data(string $message): array {
@@ -153,8 +260,8 @@ class SearchConsoleClient {
      */
     private static function get_access_token(array $creds): string {
         $now = time();
-        $header = base64_encode(wp_json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
-        $claim = base64_encode(wp_json_encode([
+        $header = Crypto::base64url_encode(wp_json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+        $claim = Crypto::base64url_encode(wp_json_encode([
             'iss'   => $creds['client_email'],
             'scope' => 'https://www.googleapis.com/auth/webmasters.readonly',
             'aud'   => self::OAUTH_TOKEN_URL,
@@ -169,7 +276,7 @@ class SearchConsoleClient {
             throw new \Exception(__('Failed to sign JWT with provided Google private key.', 'seo-world'));
         }
 
-        $jwt = $header_claim . '.' . base64_encode($signature);
+        $jwt = $header_claim . '.' . Crypto::base64url_encode($signature);
 
         $response = wp_remote_post(self::OAUTH_TOKEN_URL, [
             'timeout' => 20,
