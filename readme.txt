@@ -3,7 +3,7 @@ Contributors: seoworld
 Donate link: https://seoworld.ai
 Tags: seo, ai seo, rank math, yoast, schema, xml sitemap, redirections, chatgpt, gemini, claude, deepseek
 Requires at least: 5.8
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.4.0
 License: GPLv2 or later
@@ -62,6 +62,7 @@ Yes! The plugin fully integrates with both Gutenberg (Block Editor) and the Clas
 * New: "Delete all plugin data when uninstalled" opt-in setting. The cleanup routine in uninstall.php was previously unreachable because nothing ever wrote the flag it checked.
 * Fixed: AI HTTP timeout raised from 15s to 40s (filter `seo_world_http_timeout`). A timeout is no longer retried on the backup engine, which previously burned two full timeouts and left the editor request hanging.
 * Fixed: XML sitemaps were truncated at 1,000 URLs. Post type sitemaps are now paginated (`post-sitemap-2.xml`, ...) and the index lists every page.
+* Fixed: sitemap rewrite rules were flushed before they were registered on activation, so `/sitemap_index.xml` could 404 until permalinks were re-saved. Activation, upgrades and the sitemap module toggle now flush after the rules are registered, and deactivation removes the plugin's sitemap rules.
 * Fixed: an unknown post type in a sitemap URL returned an empty 200; it now returns a real 404.
 * Fixed: raw provider error text (quota details, endpoint URLs) was returned to the editor. Details are logged; the client gets a generic message.
 * Fixed: regex redirects are capped at 200 evaluated rules per request (filter `seo_world_regex_redirect_limit`).

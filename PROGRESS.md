@@ -1,14 +1,14 @@
 # SEO World AI — Release Hardening Progress
 
 **Version:** 1.3.0 → **1.4.0**
-**Status:** 🟢 Code work complete — awaiting runtime verification on a real WordPress install
+**Status:** 🟢 Release-ready — hardened and runtime-verified on WordPress 7.2 (PHP 7.4.33 and 8.3.37)
 **Last updated:** 2026-12-20
 
 ---
 
 ## Verdict
 
-The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens, 5 AI providers, ~11k lines PHP) but **not release-ready**. All defects found in the audit are now fixed and statically verified. The only thing left is activating it on a real WordPress install, which this machine cannot do (no PHP).
+The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens, 5 AI providers, ~11k lines PHP) but **not release-ready**. All defects found in the audit are fixed, and the plugin has now been exercised at runtime against a real WordPress core (PHP-in-WASM via WordPress Playground CLI): activation, schema, cron, REST permissions, redirects, sitemaps, admin rendering, deactivation and uninstall all pass with zero PHP warnings. Runtime testing also uncovered and fixed a sitemap rewrite-flush defect (R1 below).
 
 ---
 
@@ -39,7 +39,26 @@ The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens
 | `wp_kses_post` remaining in REST layer | `Select-String` | ✓ 0 |
 | Raw `getMessage()` in REST responses | `Select-String` | ✓ 0 (only inside `ai_error_message()` and `error_log`) |
 
-**Still not verified — no PHP binary on this machine:** activation, `dbDelta()`, cron execution, REST permission behaviour, admin rendering, and the new `SpendGuard` runtime path. All 1.4.0 work is static-parse and source-review verified only.
+### Runtime verification (2026-12-20)
+
+Environment: WordPress Playground CLI (`@wp-playground/cli`, PHP-in-WASM, SQLite) with the plugin mounted into `wp-content/plugins/seo-world`. All suites were run on **WordPress 7.2 with PHP 8.3.37 and PHP 7.4.33** (the declared minimum). Every assertion passed with 0 PHP warnings/notices.
+
+| Suite | Coverage | Result |
+|---|---|---|
+| A — activation & wiring | activation, 5 tables + expected columns, 82 default option keys, 10 modules, 32-char IndexNow key, daily cron + hooks, all 4 sitemap rewrite rules present after activation, 31 REST routes, 9 admin render callbacks callable, 5 AI providers, 40s timeout filter | ✓ PASS on PHP 8.3.37 + 7.4.33 |
+| B — core runtime paths | `Options` static cache + invalidation, `Activator::maybe_upgrade()` on stale/current/forced versions, Monitor404 noise filter/anonymisation/prune, TokenTracker, SpendGuard limits + per-user isolation, AiManager block-before-HTTP, timeout skips failover, non-timeout failover + logging, REST error envelope | ✓ PASS on PHP 8.3.37 + 7.4.33 |
+| C — REST/auth/admin | anonymous/subscriber/contributor/editor/admin permission matrix, FAQ per-post ownership check, provider error sanitisation + SpendLimit pass-through, redirects CRUD/CSV import (BOM, skip/update, validation, 5,000-row cap)/bulk/export, 404-log clear, keyword tracker CRUD/deltas/prune, settings save (nonce, capability, unslashed data, unchecked checkboxes, provider key sync), all 9 admin templates render warning-free, admin menus registered | ✓ PASS on PHP 8.3.37 + 7.4.33 |
+| D — exit paths & lifecycle | sitemap index pagination (lowered page size), post/page/taxonomy sitemaps, noindex exclusion, XSL stylesheet, unknown type 404, IndexNow key file, 410 Gone, redirect matching/hits/disabled/regex cap + filter/REST skip, 404 logging + auto-redirect, robots.txt filter, deactivation (cron + plugin rules removed, core rules kept), uninstall opt-out/opt-in (tables/options/post-meta) | ✓ PASS (69/69) on PHP 8.3.37 + 7.4.33 |
+| HTTP smoke | live Playground server with pretty permalinks: `/sitemap_index.xml` (200 XML), `/post-sitemap.xml`, `/post-sitemap-2.xml` (200 XML), `/seo-world-sitemap.xsl` (`text/xsl`), missing URL (real 404 with plugin head tags) | ✓ PASS |
+
+Defects found during runtime verification and fixed:
+
+| # | Defect | Fix |
+|---|---|---|
+| R1 | **Sitemap rewrite rules were never stored after activation.** `Activator::activate()` called `flush_rewrite_rules()` before `init` registered the module rules, so `/sitemap_index.xml` 404'd until permalinks were re-saved. Toggling the module and deactivating also left stale/missing rules | Deferred flush flag (`Activator::FLUSH_OPTION`) consumed at `init` priority 99 (`Activator::maybe_flush_rewrites()`); queued on activation, upgrade and sitemap module toggle; `Deactivator` strips plugin rules before flushing; uninstall deletes the flag |
+| R2 | **`Options` static cache could go stale** when the option was updated directly via `update_option()` | `Plugin::bootstrap()` hooks `update_option_` / `add_option_` for `seo_world_options` to `Options::flush_cache` |
+| R3 | **`Htaccess` called `get_home_path()`** unconditionally, which is only loaded during wp-admin requests | `Htaccess::home_path()` lazily requires `wp-admin/includes/file.php` |
+| R4 | **Uninstall post-meta cleanup used unescaped LIKE** (`_seo_world_%`), treating `_` as wildcards | Uses `$wpdb->esc_like()` + `$wpdb->prepare()` |
 
 ---
 
@@ -64,7 +83,7 @@ The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens
 
 ### P2 — Backlog
 
-- Runtime test suite on a real WP install — **blocked**, see below
+- ~~Runtime test suite on a real WP install~~ ✅ runtime-verified on WP 7.2 (PHP 7.4 + 8.3) via Playground CLI — see above
 - ~~Keyword research / SERP rank tracker~~ ✅ shipped in 1.3.0
 - ~~Bulk editor + redirect CSV import/export~~ ✅ shipped in 1.3.0 (CSV round-trip + bulk enable/disable/delete)
 - Breadcrumb settings UI
@@ -93,11 +112,11 @@ The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens
 | Translation template | `cd tools && npm run pot` | ✓ 702 strings from 67 files, 0 garbage entries |
 | Icon keys used in new UI exist | `includes/Admin/Icons.php` | ✓ `upload`, `trending-up`, `shield-check`, `check` present |
 
-**Not verified — no PHP binary on this machine:** activation, `dbDelta()` output, cron execution, WP-Cron prune run, REST permission behaviour, admin page rendering. Everything was verified by parsing and source review only.
+**Runtime verification:** the items previously listed here (activation, `dbDelta()`, cron, REST permissions, admin rendering, SpendGuard) are now exercised by suites A–D above on PHP 7.4.33 and 8.3.37 / WordPress 7.2.
 
-## Blockers / environment
+## Environment notes
 
-- **No PHP runtime** (`php: command not found`, no XAMPP/WAMP/Local). To close verification: install PHP 8.x (e.g. `winget install PHP.PHP`) **or** drop the folder into a local WP install and activate. Both are system-level decisions for the user.
+- **No system PHP binary** (`php: command not found`, no XAMPP/WAMP/Local). Runtime verification uses WordPress Playground CLI (`npx --yes @wp-playground/cli@latest run-blueprint` / `server`) with `--mount-dir` mounts, giving a real WordPress 7.2 + PHP 7.4/8.3 runtime without installing PHP.
 - `languages/*.po` translations still need human/AI translation work — the template only makes it possible.
 
 ## Log
@@ -109,3 +128,4 @@ The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens
 | 2026-12-09 | U1 keyword research / SERP rank tracker implemented | static parse check, source review (runtime blocked) |
 | 2026-12-09 | U2 redirect CSV import/export + bulk actions implemented | static parse check, source review (runtime blocked) |
 | 2026-12-20 | 1.4.0 hardening: H1–H10 (spend guard, uninstall opt-in, timeout, sitemap pagination, options cache, error sanitizing, regex cap, prepared queries, input sanitizing, README flow chart) | static parse check (69 files), SVG XML parse, headless render, byte-level encoding check |
+| 2026-12-20 | Runtime verification via WordPress Playground CLI (suites A–D + HTTP smoke); fixed R1 sitemap rewrite flush (activation/upgrade/toggle/deactivation), R2 option-cache invalidation, R3 `get_home_path()` guard, R4 uninstall LIKE escaping; bumped `Tested up to` to 7.2 | WordPress 7.2 on PHP 8.3.37 and 7.4.33: 4 suites + HTTP smoke all PASS, 0 warnings; lint 69 files / 0 errors; pot 714 strings |

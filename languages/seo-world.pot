@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SEO World AI 1.4.0\n"
 "Report-Msgid-Bugs-To: https://seoworld.ai\n"
-"POT-Creation-Date: 2026-12-20 09:51+0000\n"
+"POT-Creation-Date: 2026-12-20 11:26+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -96,19 +96,19 @@ msgstr ""
 msgid "410 Deleted"
 msgstr ""
 
-#: includes/Api/RestController.php:787
+#: includes/Api/RestController.php:793
 msgid "A seed keyword is required."
 msgstr ""
 
-#: includes/Api/RestController.php:539
+#: includes/Api/RestController.php:545
 msgid "A single import is limited to 5,000 rows. Split the file and import it in batches."
 msgstr ""
 
-#: includes/Api/RestController.php:819
+#: includes/Api/RestController.php:825
 msgid "A valid keyword ID is required."
 msgstr ""
 
-#: includes/Api/RestController.php:729
+#: includes/Api/RestController.php:735
 msgid "A valid post ID is required."
 msgstr ""
 
@@ -661,7 +661,7 @@ msgstr ""
 msgid "Core SEO"
 msgstr ""
 
-#: includes/Api/RestController.php:477
+#: includes/Api/RestController.php:483
 msgid "Could not create the CSV export."
 msgstr ""
 
@@ -1482,7 +1482,7 @@ msgstr ""
 msgid "Internship"
 msgstr ""
 
-#: includes/Api/RestController.php:664
+#: includes/Api/RestController.php:670
 msgid "Invalid bulk action."
 msgstr ""
 
@@ -1721,7 +1721,7 @@ msgstr ""
 msgid "No active redirects configured yet."
 msgstr ""
 
-#: includes/Api/RestController.php:511
+#: includes/Api/RestController.php:517
 msgid "No CSV data received."
 msgstr ""
 
@@ -1753,7 +1753,7 @@ msgstr ""
 msgid "No tracked keywords yet."
 msgstr ""
 
-#: includes/Api/RestController.php:710
+#: includes/Api/RestController.php:716
 msgid "No URLs specified for indexing."
 msgstr ""
 
@@ -2247,15 +2247,15 @@ msgstr ""
 msgid "Root Endpoint"
 msgstr ""
 
-#: includes/Api/RestController.php:613
+#: includes/Api/RestController.php:619
 msgid "Row %d: could not update the existing redirect."
 msgstr ""
 
-#: includes/Api/RestController.php:634
+#: includes/Api/RestController.php:640
 msgid "Row %d: database insert failed."
 msgstr ""
 
-#: includes/Api/RestController.php:559
+#: includes/Api/RestController.php:565
 msgid "Row %d: source and target are required."
 msgstr ""
 
@@ -2372,7 +2372,7 @@ msgstr ""
 msgid "Select All"
 msgstr ""
 
-#: includes/Api/RestController.php:668
+#: includes/Api/RestController.php:674
 msgid "Select at least one redirect."
 msgstr ""
 
@@ -2536,7 +2536,7 @@ msgstr ""
 msgid "Sorry, you are not allowed to edit this post."
 msgstr ""
 
-#: includes/Api/RestController.php:436
+#: includes/Api/RestController.php:442
 msgid "Source and Target URLs are required."
 msgstr ""
 
@@ -2677,15 +2677,15 @@ msgstr ""
 msgid "The AI provider could not complete this request. Check your API credentials and error log, then try again."
 msgstr ""
 
-#: includes/Api/RestController.php:515
+#: includes/Api/RestController.php:521
 msgid "The CSV file is larger than the 5 MB import limit."
 msgstr ""
 
-#: includes/Api/RestController.php:522
+#: includes/Api/RestController.php:528
 msgid "The CSV must contain a header row and at least one redirect."
 msgstr ""
 
-#: includes/Api/RestController.php:535
+#: includes/Api/RestController.php:541
 msgid "The CSV must contain source_url and target_url columns."
 msgstr ""
 

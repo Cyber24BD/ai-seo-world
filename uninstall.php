@@ -29,7 +29,9 @@ if ($clear_data) {
     delete_option('seo_world_modules');
     delete_option('seo_world_db_version');
     delete_option('seo_world_delete_data_on_uninstall');
+    delete_option('seo_world_flush_rewrite_rules');
 
-    // Clean post meta
-    $wpdb->query("DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE '_seo_world_%'");
+    // Clean post meta (escape LIKE wildcards so only the plugin prefix matches)
+    $meta_like = $wpdb->esc_like('_seo_world_') . '%';
+    $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $meta_like));
 }

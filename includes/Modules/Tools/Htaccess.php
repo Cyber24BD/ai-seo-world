@@ -9,8 +9,15 @@ if (!defined('ABSPATH')) {
  * Handles .htaccess inspection and updates safely.
  */
 class Htaccess {
+    private static function home_path(): string {
+        if (!function_exists('get_home_path')) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+        return get_home_path();
+    }
+
     public static function get_path(): string {
-        return get_home_path() . '.htaccess';
+        return self::home_path() . '.htaccess';
     }
 
     public static function get_content(): string {
@@ -23,7 +30,7 @@ class Htaccess {
 
     public static function is_writable(): bool {
         $path = self::get_path();
-        return (file_exists($path) && is_writable($path)) || (!file_exists($path) && is_writable(get_home_path()));
+        return (file_exists($path) && is_writable($path)) || (!file_exists($path) && is_writable(self::home_path()));
     }
 
     public static function save_content(string $content): bool {

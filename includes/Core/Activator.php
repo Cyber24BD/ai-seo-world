@@ -10,13 +10,15 @@ if (!defined('ABSPATH')) {
  */
 class Activator {
     /**
+     * Option flag requesting a rewrite flush on the next init.
+     */
+    const FLUSH_OPTION = 'seo_world_flush_rewrite_rules';
+
+    /**
      * Run activation processes.
      */
     public static function activate() {
         self::maybe_upgrade(true);
-
-        // Flush rewrite rules for sitemaps and custom endpoints
-        flush_rewrite_rules();
     }
 
     /**
@@ -48,6 +50,24 @@ class Activator {
         }
 
         update_option('seo_world_db_version', SEO_WORLD_VERSION);
+
+        // Rewrite rules are added on `init`, which has already fired when the
+        // activation hook (or an update check) runs. Queue the flush for the next
+        // `init` so the sitemap rules are present when the rules are regenerated.
+        update_option(self::FLUSH_OPTION, 1, false);
+    }
+
+    /**
+     * Flush rewrite rules once after activation/upgrade, on the first `init`
+     * where the active modules have registered their rules.
+     */
+    public static function maybe_flush_rewrites() {
+        if (!get_option(self::FLUSH_OPTION)) {
+            return;
+        }
+
+        delete_option(self::FLUSH_OPTION);
+        flush_rewrite_rules(false);
     }
 
     /**

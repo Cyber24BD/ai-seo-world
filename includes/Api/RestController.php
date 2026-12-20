@@ -413,6 +413,12 @@ class RestController {
         $status    = (bool) $request->get_param('status');
 
         $updated = Options::set_module_status($module_id, $status);
+
+        // The sitemap module owns rewrite rules; refresh them on the next request.
+        if ($module_id === 'sitemap') {
+            update_option(\SeoWorld\Core\Activator::FLUSH_OPTION, 1, false);
+        }
+
         return rest_ensure_response(['success' => $updated, 'module_id' => $module_id, 'status' => $status]);
     }
 

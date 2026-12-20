@@ -47,11 +47,18 @@ class Plugin {
         //    No-op once `seo_world_db_version` matches SEO_WORLD_VERSION.
         \SeoWorld\Core\Activator::maybe_upgrade();
 
+        // Keep the options cache in sync when the option is written outside Options::set().
+        add_action('update_option_' . Options::OPTION_KEY, ['\SeoWorld\Core\Options', 'flush_cache']);
+        add_action('add_option_' . Options::OPTION_KEY, ['\SeoWorld\Core\Options', 'flush_cache']);
+
         // 1. Initialize AI Engine
         AiManager::instance();
 
         // 2. Initialize Module System & load active modules
         ModuleManager::instance()->init_active_modules();
+
+        // Flush queued rewrite rules late on init, after modules registered theirs.
+        add_action('init', ['\SeoWorld\Core\Activator', 'maybe_flush_rewrites'], 99);
 
         // 3. Initialize REST API Endpoints
         RestController::init();
