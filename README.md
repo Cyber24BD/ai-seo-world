@@ -1,8 +1,26 @@
 # SEO World AI — Next-Gen AI-Native WordPress SEO Suite 🚀
 
+![Version](https://img.shields.io/badge/version-1.4.0-09090b?style=flat-square)
+![WordPress](https://img.shields.io/badge/WordPress-5.8%2B-21759b?style=flat-square&logo=wordpress&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4?style=flat-square&logo=php&logoColor=white)
+![License](https://img.shields.io/badge/license-GPL--2.0%2B-22c55e?style=flat-square)
+![AI Providers](https://img.shields.io/badge/AI%20providers-5-6366f1?style=flat-square)
+
+![Latest WordPress](https://img.shields.io/badge/latest%20WordPress-7.2-21759b?style=flat-square&logo=wordpress&logoColor=white)
+![Latest PHP](https://img.shields.io/badge/latest%20PHP-8.6-777bb4?style=flat-square&logo=php&logoColor=white)
+
 An enterprise-grade, PSR-4 compliant, AI-native WordPress SEO plugin architected to compete directly with **Rank Math Pro** and **Yoast SEO Premium**.
 
 Built from the ground up around **multi-provider LLM intelligence (OpenAI, Google Gemini, Anthropic Claude, and DeepSeek)**, **SEO World AI** provides a complete suite of modern search engine optimization tools with zero external dependencies and a modular design.
+
+### Compatibility
+
+| | Minimum | Current release |
+| :--- | :--- | :--- |
+| **WordPress** | 5.8 | 7.2 |
+| **PHP** | 7.4 | 8.6 |
+
+> The minimums are what the plugin declares in `readme.txt` (`Requires at least`, `Requires PHP`). The current-release column is the latest upstream version at the time of writing (December 2026). `Tested up to` in `readme.txt` still reads 6.7 — it is only bumped after an actual run on that version, not on a version number alone.
 
 ---
 
