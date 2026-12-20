@@ -655,19 +655,22 @@ class RestController {
     private static function resolve_provider_credentials(string $provider_id, string $api_key, string $base_url, string $slot = ''): array {
         $primary_provider = (string) Options::get('primary_provider', Options::get('ai_provider', ''));
         $backup_provider  = (string) Options::get('backup_provider', '');
+        $backup_same_key  = (bool) Options::get('backup_same_key', 1);
 
         if ($api_key === '') {
             $candidates = [];
             if ($slot === 'backup' && $backup_provider === $provider_id) {
-                $candidates[] = 'backup_api_key';
+                // Mirror AiManager::get_backup_config(): with key reuse enabled
+                // the backup slot uses primary credentials; otherwise its own.
+                $candidates[] = $backup_same_key ? 'primary_api_key' : 'backup_api_key';
             } elseif ($slot === 'primary' && $primary_provider === $provider_id) {
                 $candidates[] = 'primary_api_key';
             }
             $candidates[] = $provider_id . '_api_key';
-            if ($primary_provider === $provider_id) {
+            if ($slot === '' && $primary_provider === $provider_id) {
                 $candidates[] = 'primary_api_key';
             }
-            if ($backup_provider === $provider_id) {
+            if ($slot === '' && $backup_provider === $provider_id) {
                 $candidates[] = 'backup_api_key';
             }
 
@@ -684,14 +687,17 @@ class RestController {
             $base_candidates = [];
             if ($slot === 'backup' && $backup_provider === $provider_id) {
                 $base_candidates[] = 'backup_base_url';
+                if ($backup_same_key) {
+                    $base_candidates[] = 'primary_base_url';
+                }
             } elseif ($slot === 'primary' && $primary_provider === $provider_id) {
                 $base_candidates[] = 'primary_base_url';
             }
             $base_candidates[] = $provider_id . '_base_url';
-            if ($primary_provider === $provider_id) {
+            if ($slot === '' && $primary_provider === $provider_id) {
                 $base_candidates[] = 'primary_base_url';
             }
-            if ($backup_provider === $provider_id) {
+            if ($slot === '' && $backup_provider === $provider_id) {
                 $base_candidates[] = 'backup_base_url';
             }
 

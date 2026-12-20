@@ -96,3 +96,4 @@
 - [x] Phase 2: lint (72 files, 0 errors) / POT (734 strings) / manual review
 - [x] Phase 3: lint (77 files, 0 errors) / POT (804 strings) / `node --check` (4 JS files) / manual review
 - [x] Phase 4: lint (78 files, 0 errors) / POT (839 strings) / `node --check` (4 JS files) / manual review
+- [x] Runtime verification (Playground WP 7.2 / PHP 8.3.37): smoke + suites A17–D17 PASS, 0 warnings (D17: 260 checks incl. secrets, AI pipeline, bulk, breadcrumbs, alt text, WP-CLI); fixed REST backup-slot credential resolution
