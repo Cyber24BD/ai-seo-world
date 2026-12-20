@@ -42,3 +42,6 @@ build/
 .env.*.local
 opencode.json
 opencode*.json
+opencode.jsonc
+.opencode/
+.perch/
