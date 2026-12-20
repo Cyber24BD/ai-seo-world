@@ -38,12 +38,14 @@ class SitemapModule implements ModuleInterface {
     public static function register_rewrites() {
         add_rewrite_rule('^sitemap_index\.xml$', 'index.php?seo_world_sitemap_index=1', 'top');
         add_rewrite_rule('^([a-zA-Z0-9_-]+)-sitemap\.xml$', 'index.php?seo_world_sitemap_type=$matches[1]', 'top');
+        add_rewrite_rule('^([a-zA-Z0-9_-]+)-sitemap-(\d+)\.xml$', 'index.php?seo_world_sitemap_type=$matches[1]&seo_world_sitemap_page=$matches[2]', 'top');
         add_rewrite_rule('^seo-world-sitemap\.xsl$', 'index.php?seo_world_sitemap_xsl=1', 'top');
     }
 
     public static function register_query_vars($vars) {
         $vars[] = 'seo_world_sitemap_index';
         $vars[] = 'seo_world_sitemap_type';
+        $vars[] = 'seo_world_sitemap_page';
         $vars[] = 'seo_world_sitemap_xsl';
         return $vars;
     }
@@ -62,8 +64,13 @@ class SitemapModule implements ModuleInterface {
             $taxonomies = Options::get('sitemap_taxonomies', ['category']);
             if (in_array($type, $taxonomies, true)) {
                 SitemapGenerator::render_taxonomy($type);
+            } elseif (post_type_exists($type)) {
+                SitemapGenerator::render_post_type($type, (int) get_query_var('seo_world_sitemap_page', 1));
             } else {
-                SitemapGenerator::render_post_type($type);
+                // Unknown post type: answer with a real 404 instead of an empty 200.
+                global $wp_query;
+                $wp_query->set_404();
+                status_header(404);
             }
         }
     }

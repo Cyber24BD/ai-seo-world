@@ -44,7 +44,7 @@ class YoastImporter implements ImporterInterface {
         }
 
         $table_redirects = $wpdb->prefix . 'yoast_seo_redirects';
-        if ($wpdb->get_var("SHOW TABLES LIKE '$table_redirects'") === $table_redirects) {
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_redirects)) === $table_redirects) {
             $table_count = (int) $wpdb->get_var("SELECT COUNT(*) FROM $table_redirects");
             $redirects_count = max($redirects_count, $table_count);
         }
@@ -196,7 +196,7 @@ class YoastImporter implements ImporterInterface {
 
         // 2. Check table wp_yoast_seo_redirects
         $table_redirects = $wpdb->prefix . 'yoast_seo_redirects';
-        if ($wpdb->get_var("SHOW TABLES LIKE '$table_redirects'") === $table_redirects) {
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_redirects)) === $table_redirects) {
             $rows = $wpdb->get_results("SELECT origin, target, type FROM $table_redirects", ARRAY_A);
             foreach ($rows as $r) {
                 $source = '/' . ltrim($r['origin'] ?? '', '/');

@@ -178,6 +178,8 @@ class AdminMenu {
         if (isset($_POST['seo_world_settings_submitted'])) {
             $current['backup_enabled']  = !empty($post_data['backup_enabled']) ? 1 : 0;
             $current['backup_same_key'] = !empty($post_data['backup_same_key']) ? 1 : 0;
+            // Unchecked checkboxes are not submitted, so this must be written explicitly.
+            $current['delete_data_on_uninstall'] = !empty($post_data['delete_data_on_uninstall']) ? 1 : 0;
         }
 
         // Sync legacy ai_provider with primary_provider and sync provider keys

@@ -5,7 +5,7 @@ Tags: seo, ai seo, rank math, yoast, schema, xml sitemap, redirections, chatgpt,
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,19 @@ Yes! SEO World AI includes a dedicated **1-Click Migration Wizard** under `SEO W
 Yes! The plugin fully integrates with both Gutenberg (Block Editor) and the Classic Editor.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: AI Spend Guard — a per-user hourly request limit (default 20) and a site-wide daily spend ceiling (default $5.00), both configurable under Settings -> AI Spend Guard & Data. Requests are refused before any provider call, so a Contributor can no longer drain the API balance.
+* New: "Delete all plugin data when uninstalled" opt-in setting. The cleanup routine in uninstall.php was previously unreachable because nothing ever wrote the flag it checked.
+* Fixed: AI HTTP timeout raised from 15s to 40s (filter `seo_world_http_timeout`). A timeout is no longer retried on the backup engine, which previously burned two full timeouts and left the editor request hanging.
+* Fixed: XML sitemaps were truncated at 1,000 URLs. Post type sitemaps are now paginated (`post-sitemap-2.xml`, ...) and the index lists every page.
+* Fixed: an unknown post type in a sitemap URL returned an empty 200; it now returns a real 404.
+* Fixed: raw provider error text (quota details, endpoint URLs) was returned to the editor. Details are logged; the client gets a generic message.
+* Fixed: regex redirects are capped at 200 evaluated rules per request (filter `seo_world_regex_redirect_limit`).
+* Fixed: `Options::get()` re-read and re-merged the options array on every call, including inside the sitemap loop. The merged array is now cached and invalidated on write.
+* Fixed: `SHOW TABLES LIKE` queries now use `$wpdb->prepare()` everywhere.
+* Fixed: AI route input used `wp_kses_post()` (an output-escaping function) as an input filter, mangling post content before it reached the model.
+* Docs: README directory tree replaced with a request-flow diagram and a five-stage walkthrough.
 
 = 1.3.0 =
 * New: Keyword Tracker tab in Analytics & Webmaster — AI keyword research, tracked-keyword management, daily Google Search Console + Bing Webmaster ranking snapshots, 7-day position deltas and configurable history retention.

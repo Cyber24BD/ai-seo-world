@@ -154,6 +154,10 @@ class AiManager {
      * @throws \Exception
      */
     public function generate_text(string $action, string $prompt, array $options = []): array {
+        // Refuse before any provider call when a spend or rate ceiling is reached.
+        // Thrown outside the try block so a policy block never triggers failover.
+        SpendGuard::assert_can_spend();
+
         $primary = $this->get_primary_config();
         $provider = $this->get_provider($primary['provider']);
 
@@ -174,8 +178,15 @@ class AiManager {
                 $result['completion_tokens'] ?? 0,
                 $result['cost'] ?? 0.0
             );
+            SpendGuard::record_request();
             return $result;
         } catch (\Exception $primary_exception) {
+            // A timeout is not a broken provider: retrying on the backup engine would
+            // only burn a second full timeout and leave the editor request hanging.
+            if ($this->is_timeout_exception($primary_exception)) {
+                throw $primary_exception;
+            }
+
             $backup = $this->get_backup_config();
             if ($backup['enabled'] && !empty($backup['model']) && !empty($backup['api_key'])) {
                 $backup_provider = $this->get_provider($backup['provider']);
@@ -201,6 +212,7 @@ class AiManager {
                         $result['completion_tokens'] ?? 0,
                         $result['cost'] ?? 0.0
                     );
+                    SpendGuard::record_request();
                     return $result;
                 } catch (\Exception $backup_exception) {
                     throw new \Exception(sprintf(
@@ -217,6 +229,22 @@ class AiManager {
     }
 
     /**
+     * Detect a transport timeout so failover can be skipped.
+     *
+     * @param \Exception $e
+     * @return bool
+     */
+    private function is_timeout_exception(\Exception $e): bool {
+        $message = strtolower($e->getMessage());
+        foreach (['timed out', 'timeout', 'curl error 28', 'operation timed out'] as $needle) {
+            if (strpos($message, $needle) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Execute JSON generation with automated failover and token logging.
      *
      * @param string $action
@@ -226,6 +254,9 @@ class AiManager {
      * @throws \Exception
      */
     public function generate_json(string $action, string $prompt, array $options = []): array {
+        // Refuse before any provider call when a spend or rate ceiling is reached.
+        SpendGuard::assert_can_spend();
+
         $primary = $this->get_primary_config();
         $provider = $this->get_provider($primary['provider']);
 
@@ -246,8 +277,13 @@ class AiManager {
                 $result['completion_tokens'] ?? 0,
                 $result['cost'] ?? 0.0
             );
+            SpendGuard::record_request();
             return $result;
         } catch (\Exception $primary_exception) {
+            if ($this->is_timeout_exception($primary_exception)) {
+                throw $primary_exception;
+            }
+
             $backup = $this->get_backup_config();
             if ($backup['enabled'] && !empty($backup['model']) && !empty($backup['api_key'])) {
                 $backup_provider = $this->get_provider($backup['provider']);
@@ -273,6 +309,7 @@ class AiManager {
                         $result['completion_tokens'] ?? 0,
                         $result['cost'] ?? 0.0
                     );
+                    SpendGuard::record_request();
                     return $result;
                 } catch (\Exception $backup_exception) {
                     throw new \Exception(sprintf(

@@ -521,6 +521,50 @@ if (empty($backup_model)) {
             </div>
         </div>
 
+        <!-- SECTION 4: AI Spend Guard & Uninstall Behaviour -->
+        <div class="sw-card-panel">
+            <div class="sw-card-panel-header">
+                <div class="sw-panel-title-group">
+                    <div class="sw-panel-icon-circle">
+                        <?php echo Icons::get('shield-check', 18); ?>
+                    </div>
+                    <div>
+                        <h2><?php _e('AI Spend Guard & Data', 'seo-world'); ?></h2>
+                        <p><?php _e('Caps what the AI engine can spend, and decides what happens to your data on uninstall.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sw-card-panel-body">
+                <div class="sw-form-row">
+                    <label for="ai_rate_limit_per_hour"><?php _e('AI Requests per Hour', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="number" name="seo_world[ai_rate_limit_per_hour]" id="ai_rate_limit_per_hour" value="<?php echo esc_attr($opts['ai_rate_limit_per_hour'] ?? 20); ?>" min="0" step="1" class="small-text" />
+                        <p class="description"><?php _e('Maximum AI generation requests one user may make per hour. Set to 0 to disable the per-user limit.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+
+                <div class="sw-form-row">
+                    <label for="ai_daily_cost_limit"><?php _e('Daily AI Spend Limit (USD)', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="number" name="seo_world[ai_daily_cost_limit]" id="ai_daily_cost_limit" value="<?php echo esc_attr($opts['ai_daily_cost_limit'] ?? '5.00'); ?>" min="0" step="0.01" class="small-text" />
+                        <p class="description"><?php _e('Estimated spend ceiling per day across all users, based on logged token usage. Set to 0 to disable the ceiling.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+
+                <div class="sw-form-row" style="margin-bottom:0;">
+                    <label><?php _e('Data on Uninstall', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <label class="sw-checkbox-label" style="display:inline-flex; align-items:center; gap:8px; font-weight:600; cursor:pointer;">
+                            <input type="checkbox" name="seo_world[delete_data_on_uninstall]" id="delete_data_on_uninstall" value="1" <?php checked(!empty($opts['delete_data_on_uninstall'])); ?> />
+                            <span><?php _e('Delete all plugin data when this plugin is uninstalled', 'seo-world'); ?></span>
+                        </label>
+                        <p class="description"><?php _e('Removes the redirects, 404 log, AI usage log, keyword tracker tables and every SEO meta field. Leave unchecked to keep your data.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <p class="submit" style="margin-top: 10px;">
             <button type="submit" class="sw-btn-primary" style="padding: 11px 24px;">
                 <?php echo Icons::get('check', 16); ?>

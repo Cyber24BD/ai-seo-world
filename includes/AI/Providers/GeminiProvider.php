@@ -62,7 +62,7 @@ class GeminiProvider implements ProviderInterface {
         }
 
         $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models?key=' . urlencode($key);
-        $timeout = (int) apply_filters('seo_world_http_timeout', 15);
+        $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_get($endpoint, ['timeout' => $timeout]);
 
         if (is_wp_error($response)) {
@@ -138,7 +138,7 @@ class GeminiProvider implements ProviderInterface {
             $payload['generationConfig']['responseMimeType'] = 'application/json';
         }
 
-        $timeout = (int) apply_filters('seo_world_http_timeout', 15);
+        $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_post($url, [
             'timeout' => $timeout,
             'headers' => [

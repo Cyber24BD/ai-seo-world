@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" width="1100" height="760" role="img" aria-label="SEO World AI architecture and request flow">
+  <defs>
+    <style>
+      .t    { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .h1   { font-size: 19px; font-weight: 700; fill: #fafafa; }
+      .h2   { font-size: 13px; font-weight: 600; fill: #e4e4e7; }
+      .sm   { font-size: 11px; fill: #a1a1aa; }
+      .tiny { font-size: 10px; fill: #71717a; }
+      .lbl  { font-size: 10px; font-weight: 600; fill: #a1a1aa; letter-spacing: .07em; }
+      .box    { fill: #18181b; stroke: #3f3f46; stroke-width: 1.5; }
+      .box-hi { fill: #1e1b4b; stroke: #6366f1; stroke-width: 1.5; }
+      .box-ai { fill: #10231a; stroke: #22c55e; stroke-width: 1.5; }
+      .box-out{ fill: #1c1917; stroke: #a16207; stroke-width: 1.5; }
+      .flow     { stroke: #52525b; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .flow-ai  { stroke: #22c55e; stroke-width: 1.6; fill: none; marker-end: url(#arrow-g); }
+      .flow-out { stroke: #a16207; stroke-width: 1.6; fill: none; marker-end: url(#arrow-y); }
+      .bus      { stroke: #a16207; stroke-width: 1.4; fill: none; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#52525b"/>
+    </marker>
+    <marker id="arrow-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+    </marker>
+    <marker id="arrow-y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a16207"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="760" fill="#09090b"/>
+
+  <text x="40" y="44" class="t h1">SEO World AI — Request Flow</text>
+  <text x="40" y="64" class="t sm">Bootstrap → module dispatch → entry points → AI engine → WordPress output</text>
+
+  <!-- ── Row 1: bootstrap ───────────────────────────────────────────── -->
+  <text x="40" y="106" class="t lbl">1 · BOOTSTRAP</text>
+
+  <rect x="40" y="118" width="200" height="66" rx="10" class="box"/>
+  <text x="56" y="142" class="t h2">seo-world.php</text>
+  <text x="56" y="160" class="t sm">constants · hooks</text>
+  <text x="56" y="174" class="t tiny">activation / deactivation</text>
+
+  <rect x="290" y="118" width="200" height="66" rx="10" class="box"/>
+  <text x="306" y="142" class="t h2">Autoloader</text>
+  <text x="306" y="160" class="t sm">PSR-4 · SeoWorld\</text>
+  <text x="306" y="174" class="t tiny">no external dependencies</text>
+
+  <rect x="540" y="118" width="200" height="66" rx="10" class="box"/>
+  <text x="556" y="142" class="t h2">Plugin::instance()</text>
+  <text x="556" y="160" class="t sm">singleton container</text>
+  <text x="556" y="174" class="t tiny">on plugins_loaded</text>
+
+  <rect x="790" y="118" width="270" height="66" rx="10" class="box"/>
+  <text x="806" y="142" class="t h2">Activator::maybe_upgrade()</text>
+  <text x="806" y="160" class="t sm">dbDelta tables · defaults · cron</text>
+  <text x="806" y="174" class="t tiny">one option read per request once current</text>
+
+  <path d="M 240 151 L 286 151" class="flow"/>
+  <path d="M 490 151 L 536 151" class="flow"/>
+  <path d="M 740 151 L 786 151" class="flow"/>
+
+  <!-- ── Row 2: module system ───────────────────────────────────────── -->
+  <text x="40" y="228" class="t lbl">2 · MODULE SYSTEM</text>
+
+  <rect x="40" y="240" width="240" height="72" rx="10" class="box-hi"/>
+  <text x="56" y="264" class="t h2">ModuleManager</text>
+  <text x="56" y="282" class="t sm">init_active_modules()</text>
+  <text x="56" y="298" class="t tiny">10 modules · toggle per module</text>
+
+  <rect x="330" y="240" width="240" height="72" rx="10" class="box"/>
+  <text x="346" y="264" class="t h2">ModuleInterface</text>
+  <text x="346" y="282" class="t sm">get_id · get_title · init</text>
+  <text x="346" y="298" class="t tiny">modular by contract</text>
+
+  <rect x="620" y="240" width="440" height="72" rx="10" class="box"/>
+  <text x="636" y="264" class="t h2">Active modules</text>
+  <text x="636" y="282" class="t sm">Meta · Content Analysis · Schema · Sitemap · Redirection · Internal Linking</text>
+  <text x="636" y="298" class="t sm">Instant Indexing · Tools · Migration · Analytics</text>
+
+  <path d="M 280 276 L 326 276" class="flow"/>
+  <path d="M 570 276 L 616 276" class="flow"/>
+  <path d="M 925 184 L 925 236" class="flow"/>
+
+  <!-- ── Row 3: entry points ────────────────────────────────────────── -->
+  <text x="40" y="356" class="t lbl">3 · WHERE THE WORK STARTS</text>
+
+  <rect x="40" y="368" width="250" height="78" rx="10" class="box"/>
+  <text x="56" y="392" class="t h2">Admin screens</text>
+  <text x="56" y="410" class="t sm">9 screens · settings · redirects</text>
+  <text x="56" y="426" class="t tiny">analytics · migration · tools</text>
+
+  <rect x="330" y="368" width="250" height="78" rx="10" class="box"/>
+  <text x="346" y="392" class="t h2">Editor metabox</text>
+  <text x="346" y="410" class="t sm">Gutenberg sidebar · classic</text>
+  <text x="346" y="426" class="t tiny">live 0-100 score as you type</text>
+
+  <rect x="620" y="368" width="250" height="78" rx="10" class="box"/>
+  <text x="636" y="392" class="t h2">REST API</text>
+  <text x="636" y="410" class="t sm">31 routes · seo-world/v1</text>
+  <text x="636" y="426" class="t tiny">edit_posts / manage_options</text>
+
+  <rect x="910" y="368" width="150" height="78" rx="10" class="box"/>
+  <text x="926" y="392" class="t h2">Frontend</text>
+  <text x="926" y="410" class="t sm">wp_head</text>
+  <text x="926" y="426" class="t tiny">meta · schema</text>
+
+  <path d="M 290 407 L 326 407" class="flow"/>
+  <path d="M 580 407 L 616 407" class="flow"/>
+  <path d="M 745 312 L 745 364" class="flow"/>
+  <path d="M 985 312 L 985 364" class="flow"/>
+
+  <!-- ── Row 4: AI engine ───────────────────────────────────────────── -->
+  <text x="40" y="490" class="t lbl">4 · AI ENGINE</text>
+
+  <rect x="40" y="502" width="300" height="82" rx="10" class="box-ai"/>
+  <text x="56" y="526" class="t h2">SpendGuard</text>
+  <text x="56" y="544" class="t sm">hourly request limit · daily cost cap</text>
+  <text x="56" y="560" class="t tiny">refuses before any provider call</text>
+  <text x="56" y="574" class="t tiny">a block never triggers failover</text>
+
+  <rect x="380" y="502" width="300" height="82" rx="10" class="box-ai"/>
+  <text x="396" y="526" class="t h2">AiManager</text>
+  <text x="396" y="544" class="t sm">prompts · primary → backup failover</text>
+  <text x="396" y="560" class="t tiny">timeout is not retried on backup</text>
+  <text x="396" y="574" class="t tiny">TokenTracker logs tokens and cost</text>
+
+  <rect x="720" y="502" width="340" height="82" rx="10" class="box-ai"/>
+  <text x="736" y="526" class="t h2">Providers</text>
+  <text x="736" y="544" class="t sm">OpenAI · OpenRouter · Gemini · Anthropic · DeepSeek</text>
+  <text x="736" y="560" class="t tiny">40s timeout · BYOK · custom base URL</text>
+  <text x="736" y="574" class="t tiny">JSON mode with markdown-fence stripping</text>
+
+  <!-- REST API → SpendGuard (elbow through the gap between rows) -->
+  <path d="M 745 446 L 745 470 L 190 470 L 190 498" class="flow-ai"/>
+  <path d="M 340 543 L 376 543" class="flow-ai"/>
+  <path d="M 680 543 L 716 543" class="flow-ai"/>
+
+  <!-- ── Row 5: output ──────────────────────────────────────────────── -->
+  <text x="40" y="616" class="t lbl">5 · WHAT SHIPS TO THE BROWSER</text>
+
+  <!-- output bus from Active modules, down the right margin, across -->
+  <path d="M 1060 276 L 1085 276 L 1085 630 L 165 630" class="bus"/>
+  <path d="M 165 630 L 165 640" class="flow-out"/>
+  <path d="M 455 630 L 455 640" class="flow-out"/>
+  <path d="M 745 630 L 745 640" class="flow-out"/>
+  <path d="M 985 630 L 985 640" class="flow-out"/>
+
+  <rect x="40" y="644" width="250" height="60" rx="10" class="box-out"/>
+  <text x="56" y="668" class="t h2">Meta + OpenGraph</text>
+  <text x="56" y="686" class="t tiny">title · description · canonical · robots</text>
+
+  <rect x="330" y="644" width="250" height="60" rx="10" class="box-out"/>
+  <text x="346" y="668" class="t h2">JSON-LD Schema</text>
+  <text x="346" y="686" class="t tiny">Article · FAQ · HowTo · Organization</text>
+
+  <rect x="620" y="644" width="250" height="60" rx="10" class="box-out"/>
+  <text x="636" y="668" class="t h2">XML Sitemaps</text>
+  <text x="636" y="686" class="t tiny">index · paged · taxonomy · XSL</text>
+
+  <rect x="910" y="644" width="150" height="60" rx="10" class="box-out"/>
+  <text x="926" y="668" class="t h2">Redirects</text>
+  <text x="926" y="686" class="t tiny">301 · 404 log</text>
+</svg>

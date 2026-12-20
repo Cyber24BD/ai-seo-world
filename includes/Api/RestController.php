@@ -218,40 +218,73 @@ class RestController {
         return current_user_can('edit_posts');
     }
 
+    /**
+     * Turn an exception into a client-safe message.
+     *
+     * Provider errors can carry upstream quota details, endpoint URLs and
+     * occasionally key fragments, so the raw text is logged and never returned.
+     * Spend-limit messages are written by us and are safe to show.
+     *
+     * @param \Exception $e
+     * @return string
+     */
+    private static function ai_error_message(\Exception $e): string {
+        if ($e instanceof \SeoWorld\AI\SpendLimitException) {
+            return $e->getMessage();
+        }
+
+        error_log('[SEO World AI] ' . $e->getMessage());
+
+        return __('The AI provider could not complete this request. Check your API credentials and error log, then try again.', 'seo-world');
+    }
+
+    /**
+     * Standard failure envelope for an AI route.
+     *
+     * @param \Exception $e
+     * @return \WP_REST_Response
+     */
+    private static function ai_error_response(\Exception $e) {
+        return rest_ensure_response([
+            'success' => false,
+            'message' => self::ai_error_message($e),
+        ]);
+    }
+
     public static function check_admin_permission() {
         return current_user_can('manage_options');
     }
 
     public static function handle_generate_titles(\WP_REST_Request $request) {
         $post_title = sanitize_text_field($request->get_param('post_title') ?? '');
-        $content    = wp_kses_post($request->get_param('content') ?? '');
+        $content    = sanitize_textarea_field($request->get_param('content') ?? '');
         $keyword    = sanitize_text_field($request->get_param('keyword') ?? '');
 
         try {
             $result = AiManager::instance()->generate_meta_titles($post_title, $content, $keyword);
             return rest_ensure_response(['success' => true, 'data' => $result['data']]);
         } catch (\Exception $e) {
-            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+            return self::ai_error_response($e);
         }
     }
 
     public static function handle_generate_descriptions(\WP_REST_Request $request) {
         $post_title = sanitize_text_field($request->get_param('post_title') ?? '');
-        $content    = wp_kses_post($request->get_param('content') ?? '');
+        $content    = sanitize_textarea_field($request->get_param('content') ?? '');
         $keyword    = sanitize_text_field($request->get_param('keyword') ?? '');
 
         try {
             $result = AiManager::instance()->generate_meta_descriptions($post_title, $content, $keyword);
             return rest_ensure_response(['success' => true, 'data' => $result['data']]);
         } catch (\Exception $e) {
-            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+            return self::ai_error_response($e);
         }
     }
 
     public static function handle_generate_faqs(\WP_REST_Request $request) {
         $post_id    = (int) $request->get_param('post_id');
         $post_title = sanitize_text_field($request->get_param('post_title') ?? '');
-        $content    = wp_kses_post($request->get_param('content') ?? '');
+        $content    = sanitize_textarea_field($request->get_param('content') ?? '');
 
         // edit_posts is not enough to write meta onto a specific post: a Contributor
         // must not be able to attach FAQ schema to another author's post.
@@ -270,13 +303,13 @@ class RestController {
             }
             return rest_ensure_response(['success' => true, 'data' => $result['data']]);
         } catch (\Exception $e) {
-            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+            return self::ai_error_response($e);
         }
     }
 
     public static function handle_optimize_content(\WP_REST_Request $request) {
         $title    = sanitize_text_field($request->get_param('title') ?? '');
-        $content  = wp_kses_post($request->get_param('content') ?? '');
+        $content  = sanitize_textarea_field($request->get_param('content') ?? '');
         $keyword  = sanitize_text_field($request->get_param('keyword') ?? '');
         $sec_kws  = sanitize_text_field($request->get_param('secondary_keywords') ?? '');
         $desc     = sanitize_text_field($request->get_param('description') ?? '');
@@ -298,33 +331,33 @@ class RestController {
             return rest_ensure_response([
                 'success'     => true,
                 'analysis'    => $analysis,
-                'ai_error'    => $e->getMessage(),
+                'ai_error'    => self::ai_error_message($e),
             ]);
         }
     }
 
     public static function handle_extract_keywords(\WP_REST_Request $request) {
         $title   = sanitize_text_field($request->get_param('title') ?? '');
-        $content = wp_kses_post($request->get_param('content') ?? '');
+        $content = sanitize_textarea_field($request->get_param('content') ?? '');
 
         try {
             $result = AiManager::instance()->extract_keywords($title, $content);
             return rest_ensure_response(['success' => true, 'data' => $result['data']]);
         } catch (\Exception $e) {
-            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+            return self::ai_error_response($e);
         }
     }
 
     public static function handle_suggest_links(\WP_REST_Request $request) {
         $post_id = (int) $request->get_param('post_id');
-        $content = wp_kses_post($request->get_param('content') ?? '');
+        $content = sanitize_textarea_field($request->get_param('content') ?? '');
         $title   = sanitize_text_field($request->get_param('title') ?? '');
 
         try {
             $result = LinkAnalyzer::get_suggestions($post_id, $content, $title);
             return rest_ensure_response(['success' => true, 'data' => $result['data'] ?? $result]);
         } catch (\Exception $e) {
-            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+            return self::ai_error_response($e);
         }
     }
 
@@ -333,7 +366,7 @@ class RestController {
         $sec_kws  = sanitize_text_field($request->get_param('secondary_keywords') ?? '');
         $title    = sanitize_text_field($request->get_param('title') ?? '');
         $desc     = sanitize_text_field($request->get_param('description') ?? '');
-        $content  = wp_kses_post($request->get_param('content') ?? '');
+        $content  = sanitize_textarea_field($request->get_param('content') ?? '');
         $slug     = sanitize_text_field($request->get_param('slug') ?? '');
 
         $result = Analyzer::analyze($keyword, $sec_kws, $title, $desc, $content, $slug);
@@ -354,7 +387,7 @@ class RestController {
             $test = $provider->test_connection($api_key, $base_url, $model);
             return rest_ensure_response($test);
         } catch (\Exception $e) {
-            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+            return self::ai_error_response($e);
         }
     }
 
@@ -371,7 +404,7 @@ class RestController {
             $res = $provider->fetch_remote_models($api_key, $base_url);
             return rest_ensure_response($res);
         } catch (\Exception $e) {
-            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+            return self::ai_error_response($e);
         }
     }
 
@@ -768,7 +801,7 @@ class RestController {
             set_transient($cache_key, $result['data'], 7 * DAY_IN_SECONDS);
             return rest_ensure_response(['success' => true, 'cached' => false, 'data' => $result['data']]);
         } catch (\Exception $e) {
-            return rest_ensure_response(['success' => false, 'message' => $e->getMessage()]);
+            return self::ai_error_response($e);
         }
     }
 

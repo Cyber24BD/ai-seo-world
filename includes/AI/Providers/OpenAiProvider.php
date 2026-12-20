@@ -87,7 +87,7 @@ class OpenAiProvider implements ProviderInterface {
         }
         $endpoint = $base . '/models';
 
-        $timeout = (int) apply_filters('seo_world_http_timeout', 15);
+        $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_get($endpoint, [
             'timeout' => $timeout,
             'headers' => [
@@ -164,7 +164,7 @@ class OpenAiProvider implements ProviderInterface {
 
         $endpoint = !empty($options['base_url']) ? rtrim($options['base_url'], '/') . '/chat/completions' : $this->get_endpoint();
 
-        $timeout = (int) apply_filters('seo_world_http_timeout', 15);
+        $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_post($endpoint, [
             'timeout'     => $timeout,
             'headers'     => [

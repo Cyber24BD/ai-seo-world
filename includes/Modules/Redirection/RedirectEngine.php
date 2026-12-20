@@ -22,7 +22,7 @@ class RedirectEngine {
         $table = $wpdb->prefix . 'seo_world_redirects';
 
         // Check if table exists
-        if ($wpdb->get_var("SHOW TABLES LIKE '$table'") !== $table) {
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
             return;
         }
 
@@ -39,10 +39,14 @@ class RedirectEngine {
 
         // 2. Check regex match if no exact match
         if (!$match) {
-            $regex_redirects = $wpdb->get_results("
+            // Regex rules are evaluated one by one on every unmatched request, so the
+            // set is capped: a few hundred patterns is already a measurable cost per 404.
+            $regex_limit = (int) apply_filters('seo_world_regex_redirect_limit', 200);
+            $regex_redirects = $wpdb->get_results($wpdb->prepare("
                 SELECT * FROM $table 
                 WHERE status = 'active' AND is_regex = 1
-            ");
+                LIMIT %d
+            ", $regex_limit));
 
             if (!empty($regex_redirects)) {
                 foreach ($regex_redirects as $rule) {

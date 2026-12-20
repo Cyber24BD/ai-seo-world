@@ -64,7 +64,7 @@ class AnthropicProvider implements ProviderInterface {
         }
 
         $endpoint = 'https://api.anthropic.com/v1/models';
-        $timeout = (int) apply_filters('seo_world_http_timeout', 15);
+        $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_get($endpoint, [
             'timeout' => $timeout,
             'headers' => [
@@ -120,7 +120,7 @@ class AnthropicProvider implements ProviderInterface {
             ]
         ];
 
-        $timeout = (int) apply_filters('seo_world_http_timeout', 15);
+        $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_post(self::API_URL, [
             'timeout'     => $timeout,
             'headers'     => [

@@ -48,7 +48,7 @@ class TokenTracker {
         $table = $wpdb->prefix . 'seo_world_ai_logs';
 
         // Check if table exists
-        if ($wpdb->get_var("SHOW TABLES LIKE '$table'") !== $table) {
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
             return [
                 'total_calls'  => 0,
                 'total_tokens' => 0,

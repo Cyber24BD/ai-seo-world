@@ -24,109 +24,21 @@ Built from the ground up around **multi-provider LLM intelligence (OpenAI, Googl
 
 ---
 
-## 🏗️ Architecture & Directory Structure
+## 🗺️ How It Works
 
-```
-seo-world/
-├── seo-world.php                         # Main Plugin Bootstrap & Lifecycle Hooks
-├── uninstall.php                         # Clean Database Cleanup Routine
-├── readme.txt                            # Official WordPress.org Readme
-├── README.md                             # Developer Documentation & Architecture Guide
-├── includes/
-│   ├── Autoloader.php                    # PSR-4 Autoloader for SeoWorld\* namespace
-│   ├── Plugin.php                        # Main Singleton Container
-│   ├── Core/
-│   │   ├── Activator.php                 # Database Table Migrations (Redirects, 404s, AI logs, Keywords)
-│   │   ├── Deactivator.php               # Cleanup & Rewrite flushing
-│   │   ├── Crypto.php                    # base64url JWT helper for Google service accounts
-│   │   └── Options.php                   # Centralized Settings & Module State Manager
-│   ├── AI/
-│   │   ├── ProviderInterface.php         # Unified LLM Provider Contract
-│   │   ├── AiManager.php                 # Provider Orchestrator & High-Level Task API
-│   │   ├── Prompts.php                   # SEO-Tuned System & Task Prompt Library
-│   │   ├── TokenTracker.php              # Logs Token Consumption & Estimated Cost in DB
-│   │   └── Providers/
-│   │       ├── OpenAiProvider.php        # GPT-4o, GPT-4o-mini, o3-mini, any OpenAI-compatible endpoint
-│   │       ├── OpenRouterProvider.php    # 200+ routed models via a single key
-│   │       ├── GeminiProvider.php        # Gemini 1.5 Flash, 2.0 Flash, 1.5 Pro
-│   │       ├── AnthropicProvider.php     # Claude 3.5 Sonnet, Claude 3.5 Haiku
-│   │       └── DeepSeekProvider.php      # DeepSeek-V3, DeepSeek-R1
-│   ├── Modules/
-│   │   ├── ModuleInterface.php           # Standard Module Interface
-│   │   ├── ModuleManager.php             # Dynamic Module Registry & Bootstrapper
-│   │   ├── Meta/                         # Meta Titles, Descriptions, Canonical, OG, Twitter
-│   │   │   ├── MetaModule.php
-│   │   │   ├── MetaBox.php               # Post/Page Editor Meta Box (Gutenberg & Classic)
-│   │   │   └── FrontendTags.php          # Injects clean tags into <head>
-│   │   ├── ContentAnalysis/             # Real-time 0-100 Score & Content Auditor
-│   │   │   ├── ContentAnalysisModule.php
-│   │   │   └── Analyzer.php              # Algorithmic Scoring (Keyword density, intro, length)
-│   │   ├── Schema/                       # Google-valid JSON-LD Structured Data
-│   │   │   ├── SchemaModule.php
-│   │   │   ├── SchemaTypes.php           # Catalog of 23 selectable Schema.org types
-│   │   │   ├── SchemaFields.php          # Per-type field storage (price, address, steps, ...)
-│   │   │   ├── SchemaBuilders.php        # One builder per type (Product, LocalBusiness, Event, Recipe, ...)
-│   │   │   └── SchemaGenerator.php       # Graph assembler: WebSite, Organization, Breadcrumbs, FAQPage
-│   │   ├── Sitemap/                      # Dynamic XML Sitemaps
-│   │   │   ├── SitemapModule.php
-│   │   │   ├── SitemapGenerator.php      # Index, Post, Page, Category sitemaps
-│   │   │   └── XslStylesheet.php         # Browser-rendered XSL layout
-│   │   ├── Redirection/                  # 301/302 Redirects & 404 Monitor
-│   │   │   ├── RedirectionModule.php
-│   │   │   ├── RedirectEngine.php        # Intercepts requests & redirects with hit counter
-│   │   │   └── Monitor404.php            # Logs broken URLs and auto-redirects
-│   │   ├── InternalLinking/              # Smart AI Internal Linking Assistant
-│   │   │   ├── InternalLinkingModule.php
-│   │   │   └── LinkAnalyzer.php          # Contextual anchor-text and topic cluster finder
-│   │   ├── InstantIndexing/              # Search Engine Instant Indexing
-│   │   │   ├── InstantIndexingModule.php
-│   │   │   ├── IndexNowClient.php        # IndexNow protocol (Bing, Yandex, Naver)
-│   │   │   └── GoogleIndexingClient.php  # Google Indexing API via Service Account JSON
-│   │   ├── Analytics/                    # GA4, Search Console, Bing & Clarity connectors
-│   │   │   ├── AnalyticsModule.php
-│   │   │   ├── Ga4Tracker.php            # GA4 / GTM frontend injection with IP anonymization
-│   │   │   ├── SearchConsoleClient.php   # GSC clicks, impressions, CTR, position
-│   │   │   ├── KeywordTracker.php        # Tracked keywords, ranking history & daily snapshots
-│   │   │   └── BingConnector.php         # Bing Webmaster API connectivity
-│   │   ├── Migration/                    # 1-Click importer from competing plugins
-│   │   │   ├── MigrationModule.php
-│   │   │   ├── MigrationEngine.php       # Batched, non-blocking importer
-│   │   │   ├── ImporterInterface.php
-│   │   │   ├── YoastImporter.php
-│   │   │   └── RankMathImporter.php
-│   │   └── Tools/                        # Webmaster Tools
-│   │       ├── ToolsModule.php
-│   │       ├── RobotsTxt.php             # Dynamic robots.txt filter with sitemap pointer
-│   │       └── Htaccess.php              # Server .htaccess file inspector
-│   ├── Api/
-│   │   └── RestController.php            # WordPress REST API Endpoints (/wp-json/seo-world/v1/...)
-│   └── Admin/
-│       ├── AdminMenu.php                 # WordPress Admin Menu, Submenus & settings save
-│       ├── AdminBar.php                  # Frontend/Admin toolbar SEO shortcuts
-│       ├── Icons.php                     # Inline SVG icon set
-│       └── Assets.php                    # Enqueues CSS & JavaScript for Admin & Editor
-├── assets/
-│   ├── css/
-│   │   ├── admin-dashboard.css           # Premium Admin Dashboard UI
-│   │   └── metabox.css                   # Post Editor Meta Box, SERP simulator & Modal
-│   └── js/
-│       ├── admin-dashboard.js            # Module toggles, API test, redirect & indexing console, keyword tracker, CSV import/export
-│       └── editor-metabox.js             # Live 0-100 score, SERP preview, AI generators
-├── templates/
-│   ├── dashboard.php                     # Overview Dashboard with metrics & token tracker
-│   ├── modules.php                       # Rank Math style Module Toggle Manager
-│   ├── settings.php                      # Multi-provider API keys & SEO defaults
-│   ├── sitemaps.php                      # Sitemap settings & index links
-│   ├── redirects.php                     # Redirect rules table, 404 log & logging rules
-│   ├── instant-indexing.php              # Manual submission console & credentials
-│   ├── analytics.php                     # GA4, Search Console, Bing & Clarity settings
-│   ├── migration.php                     # Yoast / Rank Math import wizard
-│   └── tools.php                         # Robots.txt editor & .htaccess inspector
-├── languages/
-│   └── seo-world.pot                     # Translation template
-└── tools/
-    └── php-lint.js                       # Static PHP syntax check (no PHP runtime needed)
-```
+One request, five stages: bootstrap, module dispatch, the AI engine, and the output that ships to the browser.
+
+<p align="center">
+  <img src="assets/img/workflow.svg" alt="SEO World AI request flow: bootstrap, module system, admin and editor entry points, AI engine with spend guard, and the meta, schema, sitemap and redirect output" width="100%" />
+</p>
+
+**The short version:**
+
+1. **Bootstrap** — `seo-world.php` defines constants, registers the PSR-4 autoloader, and boots the `Plugin` singleton on `plugins_loaded`. `Activator::maybe_upgrade()` runs the schema migration once per version bump and then costs a single option read.
+2. **Modules** — `ModuleManager` loads the ten active modules, each implementing `ModuleInterface`. Modules can be toggled individually without touching code.
+3. **Entry points** — Nine admin screens, the editor metabox, and 31 REST routes under `seo-world/v1`. Permissions are split: `edit_posts` for editor-facing generation, `manage_options` for anything that changes site configuration.
+4. **AI engine** — Every generation passes `SpendGuard` first (hourly request limit and a daily spend ceiling), then `AiManager` routes to the primary provider with automatic failover to the backup slot. A timeout is never retried on the backup engine. `TokenTracker` logs tokens and estimated cost for every call.
+5. **Output** — `wp_head` emits meta, OpenGraph and JSON-LD; sitemaps are served from rewrite rules with pagination past 1,000 URLs; the redirect engine matches exact rules first, then a capped regex set.
 
 ---
 

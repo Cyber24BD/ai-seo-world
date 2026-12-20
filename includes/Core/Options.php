@@ -120,6 +120,13 @@ class Options {
 
             // Keyword Rank Tracker
             'keyword_tracker_retention_days' => 180,
+
+            // AI Spend Guard — protects the provider account from runaway usage
+            'ai_rate_limit_per_hour'   => 20,   // max AI requests per user per hour (0 = unlimited)
+            'ai_daily_cost_limit'      => 5.00, // max estimated USD spend per day (0 = unlimited)
+
+            // Uninstall behaviour — opt-in only, data is kept by default
+            'delete_data_on_uninstall' => 0,
         ];
     }
 
@@ -144,6 +151,13 @@ class Options {
     }
 
     /**
+     * Cached merged options array. Populated on first read and invalidated by set().
+     *
+     * @var array|null
+     */
+    private static $cache = null;
+
+    /**
      * Retrieve all options or a specific option by key.
      *
      * @param string|null $key
@@ -151,15 +165,23 @@ class Options {
      * @return mixed
      */
     public static function get($key = null, $default = null) {
-        $options = get_option(self::OPTION_KEY, []);
-        $defaults = self::get_defaults();
-        $merged = wp_parse_args($options, $defaults);
-
-        if ($key === null) {
-            return $merged;
+        if (self::$cache === null) {
+            $options = get_option(self::OPTION_KEY, []);
+            self::$cache = wp_parse_args($options, self::get_defaults());
         }
 
-        return isset($merged[$key]) ? $merged[$key] : $default;
+        if ($key === null) {
+            return self::$cache;
+        }
+
+        return isset(self::$cache[$key]) ? self::$cache[$key] : $default;
+    }
+
+    /**
+     * Drop the cached options array.
+     */
+    public static function flush_cache() {
+        self::$cache = null;
     }
 
     /**
@@ -177,6 +199,8 @@ class Options {
         } else {
             $options[$key] = $value;
         }
+
+        self::flush_cache();
 
         return update_option(self::OPTION_KEY, $options);
     }

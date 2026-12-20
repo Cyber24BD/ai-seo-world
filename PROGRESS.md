@@ -1,14 +1,45 @@
 # SEO World AI — Release Hardening Progress
 
-**Version:** 1.2.2 → **1.3.0**
+**Version:** 1.3.0 → **1.4.0**
 **Status:** 🟢 Code work complete — awaiting runtime verification on a real WordPress install
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-20
 
 ---
 
 ## Verdict
 
 The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens, 5 AI providers, ~11k lines PHP) but **not release-ready**. All defects found in the audit are now fixed and statically verified. The only thing left is activating it on a real WordPress install, which this machine cannot do (no PHP).
+
+---
+
+## 1.4.0 — Hardening pass
+
+| # | Item | Files | Acceptance criteria | Status |
+|---|---|---|---|---|
+| H1 | **Uninstall cleanup was dead code.** `uninstall.php` read `seo_world_delete_data_on_uninstall`, which nothing ever wrote, so uninstalling dropped nothing | `uninstall.php`, `Core/Options.php`, `Admin/AdminMenu.php`, `templates/settings.php` | Flag lives in the options array as `delete_data_on_uninstall`; checkbox in Settings -> AI Spend Guard & Data; written explicitly in `save_settings()` because unchecked boxes are not submitted | ✅ Done |
+| H2 | **No spend cap on AI routes.** `edit_posts` (Contributor+) could fire six provider calls with no throttle; `TokenTracker` logged after the fact | `AI/SpendGuard.php` (new), `AI/SpendLimitException.php` (new), `AI/AiManager.php`, `Core/Options.php`, `templates/settings.php` | Per-user hourly request limit (default 20, transient) and site-wide daily cost ceiling (default $5.00, summed from `seo_world_ai_logs`); both 0-disableable; checked before any provider call; a block throws outside the try block so it never triggers failover | ✅ Done |
+| H3 | **15s AI timeout + failover on timeout.** A slow primary burned 15s, failed over, burned another 15s, and the editor request died at the gateway | `AI/Providers/*.php` (5), `AI/AiManager.php` | Default timeout 40s via `seo_world_http_timeout`; `is_timeout_exception()` short-circuits failover in both `generate_text` and `generate_json` | ✅ Done |
+| H4 | **Sitemaps truncated at 1,000 URLs.** One `get_posts` call, no pagination | `Modules/Sitemap/SitemapGenerator.php`, `SitemapModule.php` | `render_post_type($type, $page)` paginates; index emits `-2`, `-3` entries per page; rewrite rule `^([a-zA-Z0-9_-]+)-sitemap-(\d+)\.xml$`; unknown post type returns a real 404 instead of an empty 200 | ✅ Done |
+| H5 | **`Options::get()` re-read and re-merged on every call** (86 call sites, including inside the sitemap per-post loop) | `Core/Options.php`, `SitemapGenerator.php` | Merged array cached in a static; `set()` flushes it; `flush_cache()` exposed; `sitemap_include_images` hoisted out of the loop | ✅ Done |
+| H6 | **Provider error text returned to the editor** (quota details, endpoint URLs, key fragments) | `Api/RestController.php` | `ai_error_message()` logs the detail and returns a generic string; `SpendLimitException` messages pass through because we wrote them; all 8 catch sites use `ai_error_response()` | ✅ Done |
+| H7 | **Regex redirects scanned unbounded** on every unmatched request | `Modules/Redirection/RedirectEngine.php` | `LIMIT %d` at 200, overridable via `seo_world_regex_redirect_limit` | ✅ Done |
+| H8 | **Interpolated `SHOW TABLES LIKE '$table'`** in 6 places | `AI/TokenTracker.php`, `RedirectEngine.php`, both importers, `templates/redirects.php` | All use `$wpdb->prepare('SHOW TABLES LIKE %s', $table)`; zero interpolated occurrences remain | ✅ Done |
+| H9 | **`wp_kses_post()` used as an input filter** on AI route payloads | `Api/RestController.php` | Replaced with `sanitize_textarea_field()` at all 7 call sites; the model now receives the post as written | ✅ Done |
+| H10 | **README directory tree** | `README.md`, `assets/img/workflow.svg` (new) | Tree removed; replaced with a five-stage request-flow diagram (SVG, renders on GitHub with no external service) plus a written walkthrough | ✅ Done |
+
+### Verification performed (1.4.0)
+
+| Check | Command | Result |
+|---|---|---|
+| PHP syntax, all files | `cd tools && npm run lint` | ✓ 69 files, 0 errors |
+| SVG well-formedness | `[xml]` parse of `assets/img/workflow.svg` | ✓ parses; 1 svg, 19 rects, 21 paths, 60 text nodes, all closed |
+| Diagram renders correctly | headless Chrome screenshot at 1100×760 | ✓ arrows route cleanly, no overlapping boxes or clipped labels |
+| UTF-8 integrity after edits | byte check on `README.md`, `readme.txt`, provider files | ✓ no BOM, emoji and em dashes intact (a PowerShell `Set-Content` round-trip had introduced a BOM and double-encoded the emoji; both reverted and redone) |
+| Interpolated `SHOW TABLES` remaining | recursive `Select-String` | ✓ 0 |
+| `wp_kses_post` remaining in REST layer | `Select-String` | ✓ 0 |
+| Raw `getMessage()` in REST responses | `Select-String` | ✓ 0 (only inside `ai_error_message()` and `error_log`) |
+
+**Still not verified — no PHP binary on this machine:** activation, `dbDelta()`, cron execution, REST permission behaviour, admin rendering, and the new `SpendGuard` runtime path. All 1.4.0 work is static-parse and source-review verified only.
 
 ---
 
@@ -77,3 +108,4 @@ The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens
 | 2025-11-24 | P0-1…P0-4, P1-5…P1-7 implemented | static parse check (65 files), tag balance, pot generation |
 | 2026-12-09 | U1 keyword research / SERP rank tracker implemented | static parse check, source review (runtime blocked) |
 | 2026-12-09 | U2 redirect CSV import/export + bulk actions implemented | static parse check, source review (runtime blocked) |
+| 2026-12-20 | 1.4.0 hardening: H1–H10 (spend guard, uninstall opt-in, timeout, sitemap pagination, options cache, error sanitizing, regex cap, prepared queries, input sanitizing, README flow chart) | static parse check (69 files), SVG XML parse, headless render, byte-level encoding check |

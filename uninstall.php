@@ -8,8 +8,11 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
     exit;
 }
 
-// Check if user chose to delete data on uninstall
-$clear_data = get_option('seo_world_delete_data_on_uninstall', false);
+// Check if user chose to delete data on uninstall.
+// The flag lives inside the plugin options array (Settings -> Data on Uninstall)
+// and is written by AdminMenu::save_settings(). Data is kept unless opted in.
+$seo_world_options = get_option('seo_world_options', []);
+$clear_data = !empty($seo_world_options['delete_data_on_uninstall']);
 
 if ($clear_data) {
     global $wpdb;

@@ -2,9 +2,9 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: SEO World AI 1.3.0\n"
+"Project-Id-Version: SEO World AI 1.4.0\n"
 "Report-Msgid-Bugs-To: https://seoworld.ai\n"
-"POT-Creation-Date: 2026-12-09 19:25+0000\n"
+"POT-Creation-Date: 2026-12-20 09:51+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -96,19 +96,19 @@ msgstr ""
 msgid "410 Deleted"
 msgstr ""
 
-#: includes/Api/RestController.php:754
+#: includes/Api/RestController.php:787
 msgid "A seed keyword is required."
 msgstr ""
 
-#: includes/Api/RestController.php:506
+#: includes/Api/RestController.php:539
 msgid "A single import is limited to 5,000 rows. Split the file and import it in batches."
 msgstr ""
 
-#: includes/Api/RestController.php:786
+#: includes/Api/RestController.php:819
 msgid "A valid keyword ID is required."
 msgstr ""
 
-#: includes/Api/RestController.php:696
+#: includes/Api/RestController.php:729
 msgid "A valid post ID is required."
 msgstr ""
 
@@ -259,6 +259,14 @@ msgstr ""
 msgid "AI Request Error: %s"
 msgstr ""
 
+#: includes/AI/SpendGuard.php:33
+msgid "AI request limit reached: %1$d requests per hour. Try again later or raise the limit in Settings."
+msgstr ""
+
+#: templates/settings.php:540
+msgid "AI Requests per Hour"
+msgstr ""
+
 #: includes/AI/Providers/AnthropicProvider.php:182
 #: includes/AI/Providers/DeepSeekProvider.php:205
 #: includes/AI/Providers/GeminiProvider.php:190
@@ -268,6 +276,10 @@ msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:115
 msgid "AI Schema"
+msgstr ""
+
+#: templates/settings.php:532
+msgid "AI Spend Guard & Data"
 msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:348
@@ -509,8 +521,8 @@ msgstr ""
 msgid "Blog Posting"
 msgstr ""
 
-#: includes/AI/AiManager.php:207
-#: includes/AI/AiManager.php:279
+#: includes/AI/AiManager.php:219
+#: includes/AI/AiManager.php:316
 msgid "Both Primary AI Engine (%s) and Backup Failover (%s) failed. Primary error: %s | Backup error: %s"
 msgstr ""
 
@@ -536,6 +548,10 @@ msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:327
 msgid "Canonical URL"
+msgstr ""
+
+#: templates/settings.php:533
+msgid "Caps what the AI engine can spend, and decides what happens to your data on uninstall."
 msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:258
@@ -645,7 +661,7 @@ msgstr ""
 msgid "Core SEO"
 msgstr ""
 
-#: includes/Api/RestController.php:444
+#: includes/Api/RestController.php:477
 msgid "Could not create the CSV export."
 msgstr ""
 
@@ -705,6 +721,14 @@ msgstr ""
 msgid "Customer"
 msgstr ""
 
+#: templates/settings.php:548
+msgid "Daily AI Spend Limit (USD)"
+msgstr ""
+
+#: includes/AI/SpendGuard.php:44
+msgid "Daily AI spend limit reached ($%1$s of $%2$s). Raise the limit in Settings to continue."
+msgstr ""
+
 #: includes/Admin/AdminBar.php:85
 #: includes/Admin/AdminMenu.php:34
 msgid "Dashboard"
@@ -712,6 +736,10 @@ msgstr ""
 
 #: includes/Admin/AdminMenu.php:33
 msgid "Dashboard — SEO World AI"
+msgstr ""
+
+#: templates/settings.php:556
+msgid "Data on Uninstall"
 msgstr ""
 
 #: templates/migration.php:158
@@ -772,6 +800,10 @@ msgstr ""
 #: templates/redirects.php:121
 #: templates/redirects.php:153
 msgid "Delete"
+msgstr ""
+
+#: templates/settings.php:560
+msgid "Delete all plugin data when this plugin is uninstalled"
 msgstr ""
 
 #: templates/analytics.php:83
@@ -969,6 +1001,10 @@ msgstr ""
 
 #: templates/dashboard.php:113
 msgid "Est. AI Spend"
+msgstr ""
+
+#: templates/settings.php:551
+msgid "Estimated spend ceiling per day across all users, based on logged token usage. Set to 0 to disable the ceiling."
 msgstr ""
 
 #: includes/Modules/Schema/SchemaTypes.php:150
@@ -1446,7 +1482,7 @@ msgstr ""
 msgid "Internship"
 msgstr ""
 
-#: includes/Api/RestController.php:631
+#: includes/Api/RestController.php:664
 msgid "Invalid bulk action."
 msgstr ""
 
@@ -1587,6 +1623,10 @@ msgstr ""
 msgid "Masks the last IPv4 octet / IPv6 group before storing (recommended for GDPR)."
 msgstr ""
 
+#: templates/settings.php:543
+msgid "Maximum AI generation requests one user may make per hour. Set to 0 to disable the per-user limit."
+msgstr ""
+
 #: templates/redirects.php:254
 msgid "Maximum Logged Rows"
 msgstr ""
@@ -1681,7 +1721,7 @@ msgstr ""
 msgid "No active redirects configured yet."
 msgstr ""
 
-#: includes/Api/RestController.php:478
+#: includes/Api/RestController.php:511
 msgid "No CSV data received."
 msgstr ""
 
@@ -1713,7 +1753,7 @@ msgstr ""
 msgid "No tracked keywords yet."
 msgstr ""
 
-#: includes/Api/RestController.php:677
+#: includes/Api/RestController.php:710
 msgid "No URLs specified for indexing."
 msgstr ""
 
@@ -2079,8 +2119,8 @@ msgstr ""
 msgid "Provider / Organization"
 msgstr ""
 
-#: includes/Api/RestController.php:352
-#: includes/Api/RestController.php:369
+#: includes/Api/RestController.php:385
+#: includes/Api/RestController.php:402
 msgid "Provider not found."
 msgstr ""
 
@@ -2163,6 +2203,10 @@ msgstr ""
 msgid "Refresh Rankings"
 msgstr ""
 
+#: templates/settings.php:562
+msgid "Removes the redirects, 404 log, AI usage log, keyword tracker tables and every SEO meta field. Leave unchecked to keep your data."
+msgstr ""
+
 #: includes/Modules/Schema/SchemaTypes.php:58
 msgid "Report"
 msgstr ""
@@ -2203,15 +2247,15 @@ msgstr ""
 msgid "Root Endpoint"
 msgstr ""
 
-#: includes/Api/RestController.php:580
+#: includes/Api/RestController.php:613
 msgid "Row %d: could not update the existing redirect."
 msgstr ""
 
-#: includes/Api/RestController.php:601
+#: includes/Api/RestController.php:634
 msgid "Row %d: database insert failed."
 msgstr ""
 
-#: includes/Api/RestController.php:526
+#: includes/Api/RestController.php:559
 msgid "Row %d: source and target are required."
 msgstr ""
 
@@ -2232,7 +2276,7 @@ msgstr ""
 msgid "Save 404 Rules"
 msgstr ""
 
-#: templates/settings.php:527
+#: templates/settings.php:571
 msgid "Save All Settings"
 msgstr ""
 
@@ -2328,7 +2372,7 @@ msgstr ""
 msgid "Select All"
 msgstr ""
 
-#: includes/Api/RestController.php:635
+#: includes/Api/RestController.php:668
 msgid "Select at least one redirect."
 msgstr ""
 
@@ -2488,11 +2532,11 @@ msgstr ""
 msgid "Sold Out"
 msgstr ""
 
-#: includes/Api/RestController.php:261
+#: includes/Api/RestController.php:294
 msgid "Sorry, you are not allowed to edit this post."
 msgstr ""
 
-#: includes/Api/RestController.php:403
+#: includes/Api/RestController.php:436
 msgid "Source and Target URLs are required."
 msgstr ""
 
@@ -2629,15 +2673,19 @@ msgstr ""
 msgid "Testing Connection..."
 msgstr ""
 
-#: includes/Api/RestController.php:482
+#: includes/Api/RestController.php:238
+msgid "The AI provider could not complete this request. Check your API credentials and error log, then try again."
+msgstr ""
+
+#: includes/Api/RestController.php:515
 msgid "The CSV file is larger than the 5 MB import limit."
 msgstr ""
 
-#: includes/Api/RestController.php:489
+#: includes/Api/RestController.php:522
 msgid "The CSV must contain a header row and at least one redirect."
 msgstr ""
 
-#: includes/Api/RestController.php:502
+#: includes/Api/RestController.php:535
 msgid "The CSV must contain source_url and target_url columns."
 msgstr ""
 

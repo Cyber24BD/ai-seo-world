@@ -39,7 +39,7 @@ class RankMathImporter implements ImporterInterface {
         // Check for redirects in rank_math_redirections table
         $redirects_count = 0;
         $table_redirects = $wpdb->prefix . 'rank_math_redirections';
-        if ($wpdb->get_var("SHOW TABLES LIKE '$table_redirects'") === $table_redirects) {
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_redirects)) === $table_redirects) {
             $redirects_count = (int) $wpdb->get_var("SELECT COUNT(*) FROM $table_redirects WHERE status = 'active'");
         }
 
@@ -172,7 +172,7 @@ class RankMathImporter implements ImporterInterface {
         $skipped  = 0;
         $logs     = [];
 
-        if ($wpdb->get_var("SHOW TABLES LIKE '$source_table'") !== $source_table) {
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $source_table)) !== $source_table) {
             return [
                 'migrated' => 0,
                 'skipped'  => 0,

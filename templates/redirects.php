@@ -10,12 +10,12 @@ $table_redirects = $wpdb->prefix . 'seo_world_redirects';
 $table_404       = $wpdb->prefix . 'seo_world_404_logs';
 
 $redirects = [];
-if ($wpdb->get_var("SHOW TABLES LIKE '$table_redirects'") === $table_redirects) {
+if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_redirects)) === $table_redirects) {
     $redirects = $wpdb->get_results("SELECT * FROM $table_redirects ORDER BY id DESC LIMIT 100", ARRAY_A);
 }
 
 $logs_404 = [];
-if ($wpdb->get_var("SHOW TABLES LIKE '$table_404'") === $table_404) {
+if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_404)) === $table_404) {
     $logs_404 = $wpdb->get_results("SELECT * FROM $table_404 ORDER BY hits DESC, last_occurred DESC LIMIT 100", ARRAY_A);
 }
 
