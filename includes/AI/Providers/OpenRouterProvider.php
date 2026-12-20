@@ -1,6 +1,8 @@
 <?php
 namespace SeoWorld\AI\Providers;
 
+use SeoWorld\AI\AiProviderException;
+use SeoWorld\AI\Pricing;
 use SeoWorld\AI\ProviderInterface;
 use SeoWorld\Core\Options;
 
@@ -13,6 +15,8 @@ if (!defined('ABSPATH')) {
  * Unified gateway to 200+ state-of-the-art LLMs (Claude, DeepSeek, Llama, GPT-4o, Qwen, Mistral).
  */
 class OpenRouterProvider implements ProviderInterface {
+    use ProviderHelpers;
+
     const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
 
     public function get_id(): string {
@@ -39,7 +43,7 @@ class OpenRouterProvider implements ProviderInterface {
     }
 
     public function get_base_url(): string {
-        $custom = trim(Options::get('openrouter_base_url', ''));
+        $custom = trim((string) Options::get('openrouter_base_url', ''));
         if (!empty($custom)) {
             return rtrim($custom, '/');
         }
@@ -47,21 +51,17 @@ class OpenRouterProvider implements ProviderInterface {
     }
 
     public function get_endpoint(): string {
-        $base = $this->get_base_url();
-        if (strpos($base, '/chat/completions') !== false) {
-            return $base;
-        }
-        return $base . '/chat/completions';
+        return $this->chat_endpoint('', $this->get_base_url());
     }
 
     private function get_api_key(): string {
-        return trim(Options::get('openrouter_api_key', ''));
+        return trim((string) Options::get('openrouter_api_key', ''));
     }
 
     private function get_model(): string {
         $selected = Options::get('openrouter_model', 'deepseek/deepseek-chat');
         if ($selected === 'custom') {
-            $custom = trim(Options::get('openrouter_custom_model', ''));
+            $custom = trim((string) Options::get('openrouter_custom_model', ''));
             if (!empty($custom)) {
                 return $custom;
             }
@@ -78,11 +78,12 @@ class OpenRouterProvider implements ProviderInterface {
         $chosen_model = !empty($model) ? trim($model) : $this->get_model();
 
         try {
-            $options = ['max_tokens' => 5, 'model' => $chosen_model];
-            if (!empty($key)) $options['api_key'] = $key;
-            if (!empty($base_url)) $options['base_url'] = $base_url;
+            $options = ['max_tokens' => 5, 'model' => $chosen_model, 'api_key' => $key];
+            if (!empty($base_url)) {
+                $options['base_url'] = $base_url;
+            }
 
-            $response = $this->generate_text('Respond with one word: Connected.', $options);
+            $this->generate_text('Respond with one word: Connected.', $options);
             return [
                 'success' => true,
                 'message' => sprintf(__('Connection verified & secure! Model "%s" responded successfully.', 'seo-world'), esc_html($chosen_model)),
@@ -98,11 +99,7 @@ class OpenRouterProvider implements ProviderInterface {
             return ['success' => false, 'message' => __('Please enter an OpenRouter API Key to fetch models.', 'seo-world')];
         }
 
-        $base = !empty($base_url) ? rtrim(trim($base_url), '/') : $this->get_base_url();
-        if (substr($base, -17) === '/chat/completions') {
-            $base = substr($base, 0, -17);
-        }
-        $endpoint = $base . '/models';
+        $endpoint = $this->models_endpoint($base_url, $this->get_base_url());
 
         $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_get($endpoint, [
@@ -166,7 +163,10 @@ class OpenRouterProvider implements ProviderInterface {
     public function generate_text(string $prompt, array $options = []): array {
         $api_key = !empty($options['api_key']) ? trim($options['api_key']) : $this->get_api_key();
         if (empty($api_key)) {
-            throw new \Exception(__('OpenRouter API key is missing. Please configure it in SEO World AI settings.', 'seo-world'));
+            throw new AiProviderException(
+                __('OpenRouter API key is missing. Please configure it in SEO World AI settings.', 'seo-world'),
+                AiProviderException::CODE_CONFIG
+            );
         }
 
         $model = !empty($options['model']) ? $options['model'] : $this->get_model();
@@ -190,7 +190,7 @@ class OpenRouterProvider implements ProviderInterface {
             $body['response_format'] = ['type' => 'json_object'];
         }
 
-        $endpoint = !empty($options['base_url']) ? rtrim($options['base_url'], '/') . '/chat/completions' : $this->get_endpoint();
+        $endpoint = $this->chat_endpoint(isset($options['base_url']) ? (string) $options['base_url'] : '', $this->get_base_url());
 
         $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_post($endpoint, [
@@ -205,7 +205,7 @@ class OpenRouterProvider implements ProviderInterface {
         ]);
 
         if (is_wp_error($response)) {
-            throw new \Exception(sprintf(__('AI Request Error: %s', 'seo-world'), $response->get_error_message()));
+            throw AiProviderException::from_wp_error($response);
         }
 
         $status = wp_remote_retrieve_response_code($response);
@@ -213,16 +213,29 @@ class OpenRouterProvider implements ProviderInterface {
         $data = json_decode($raw_body, true);
 
         if ($status !== 200) {
-            $error_msg = isset($data['error']['message']) ? $data['error']['message'] : __('OpenRouter API error occurred (Status ' . $status . ')', 'seo-world');
-            throw new \Exception($error_msg);
+            $error_msg = (is_array($data) && isset($data['error']['message'])) ? $data['error']['message'] : '';
+            throw AiProviderException::from_http((int) $status, $error_msg, 'OpenRouter');
+        }
+
+        if (!is_array($data)) {
+            throw new AiProviderException(
+                __('Invalid JSON response received from OpenRouter.', 'seo-world'),
+                AiProviderException::CODE_INVALID_RESPONSE
+            );
         }
 
         $content = isset($data['choices'][0]['message']['content']) ? trim($data['choices'][0]['message']['content']) : '';
         $prompt_tokens = isset($data['usage']['prompt_tokens']) ? (int)$data['usage']['prompt_tokens'] : 0;
         $completion_tokens = isset($data['usage']['completion_tokens']) ? (int)$data['usage']['completion_tokens'] : 0;
 
-        // Approximate cost estimate
-        $cost = ($prompt_tokens * 0.00000015) + ($completion_tokens * 0.0000006);
+        // OpenRouter reports the real credit cost when available; otherwise estimate.
+        $reported_cost = 0.0;
+        if (isset($data['usage']['cost'])) {
+            $reported_cost = (float) $data['usage']['cost'];
+        } elseif (isset($data['usage']['total_cost'])) {
+            $reported_cost = (float) $data['usage']['total_cost'];
+        }
+        $cost = $reported_cost > 0 ? $reported_cost : Pricing::estimate($this->get_id(), $model, $prompt_tokens, $completion_tokens);
 
         return [
             'text'              => $content,
@@ -236,22 +249,12 @@ class OpenRouterProvider implements ProviderInterface {
         $options['json'] = true;
         if (empty($options['system'])) {
             $options['system'] = 'You are an SEO algorithm that strictly returns valid, minified JSON without markdown code fences.';
+        } else {
+            $options['system'] .= ' Return ONLY a valid JSON object without markdown or formatting.';
         }
 
         $result = $this->generate_text($prompt, $options);
-        $clean_text = preg_replace('/^```json\s*|\s*```$/m', '', trim($result['text']));
-        $json_data = json_decode($clean_text, true);
-
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            preg_match('/\{[\s\S]*\}|\[[\s\S]*\]/', $clean_text, $matches);
-            if (!empty($matches[0])) {
-                $json_data = json_decode($matches[0], true);
-            }
-        }
-
-        if (empty($json_data)) {
-            throw new \Exception(__('Failed to decode JSON response from OpenRouter.', 'seo-world'));
-        }
+        $json_data = $this->decode_json_text($result['text'], 'OpenRouter');
 
         $result['data'] = $json_data;
         return $result;

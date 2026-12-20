@@ -57,6 +57,9 @@ class Plugin {
         // 2. Initialize Module System & load active modules
         ModuleManager::instance()->init_active_modules();
 
+        // Daily maintenance: prune retained AI logs to keep the table bounded.
+        add_action('seo_world_daily_maintenance', ['\SeoWorld\AI\TokenTracker', 'prune']);
+
         // Flush queued rewrite rules late on init, after modules registered theirs.
         add_action('init', ['\SeoWorld\Core\Activator', 'maybe_flush_rewrites'], 99);
 
@@ -67,9 +70,18 @@ class Plugin {
         if (is_admin()) {
             AdminMenu::init();
             Assets::init();
+            \SeoWorld\Admin\BulkEditor::init();
         }
+
+        // 4b. Attachment alt-text field (media modal / attachment edit).
+        \SeoWorld\Modules\Media\AltTextManager::init();
 
         // 5. Initialize Top Admin Bar (Admin & Frontend for logged-in editors)
         \SeoWorld\Admin\AdminBar::init();
+
+        // 6. WP-CLI commands (loaded only in a WP-CLI context).
+        if (defined('WP_CLI') && WP_CLI) {
+            \SeoWorld\Cli\CliCommand::register();
+        }
     }
 }

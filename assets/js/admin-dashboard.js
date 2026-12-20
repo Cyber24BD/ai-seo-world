@@ -52,12 +52,16 @@
             const provider = $('#' + slot + '_provider').val();
             const $row = $('#' + slot + '_base_url_row');
             const $input = $('#' + slot + '_base_url');
-            if (['openrouter', 'openai', 'deepseek'].indexOf(provider) !== -1) {
+            if (['openrouter', 'openai', 'deepseek', 'anthropic', 'gemini'].indexOf(provider) !== -1) {
                 $row.show();
                 if (provider === 'openrouter') {
                     $input.attr('placeholder', 'https://openrouter.ai/api/v1');
                 } else if (provider === 'deepseek') {
                     $input.attr('placeholder', 'https://api.deepseek.com');
+                } else if (provider === 'anthropic') {
+                    $input.attr('placeholder', 'https://api.anthropic.com/v1');
+                } else if (provider === 'gemini') {
+                    $input.attr('placeholder', 'https://generativelanguage.googleapis.com/v1beta');
                 } else {
                     $input.attr('placeholder', 'https://api.openai.com/v1');
                 }
@@ -136,33 +140,49 @@
             $btn.attr('title', isPassword ? 'Hide Key' : 'Show Key');
         });
 
+        // Helper: whether a saved server-side key exists for the given field/provider
+        function hasStoredKey(selector, provider) {
+            const $input = $(selector);
+            if (!$input.length || $input.attr('data-has-key') !== '1') {
+                return false;
+            }
+            const storedProvider = $input.attr('data-provider');
+            return !storedProvider || !provider || storedProvider === provider;
+        }
+
         // Helper: Extract current credentials for a slot
         function getSlotCredentials(slot) {
             if (slot === 'backup') {
-                const isSameKey = $('#backup_same_key').is(':checked') && ($('#backup_provider').val() === $('#primary_provider').val());
+                const primaryProv = $('#primary_provider').val();
+                const backupProv = $('#backup_provider').val();
+                const isSameKey = $('#backup_same_key').is(':checked') && (backupProv === primaryProv);
                 if (isSameKey) {
                     return {
                         slot: 'backup',
-                        provider: $('#backup_provider').val(),
+                        provider: backupProv,
                         apiKey: ($('#primary_api_key').val() || '').trim(),
+                        hasStoredKey: hasStoredKey('#primary_api_key', backupProv),
                         baseUrl: ($('#primary_base_url').val() || '').trim(),
                         model: ($('#backup_model').val() || '').trim()
                     };
                 }
                 return {
                     slot: 'backup',
-                    provider: $('#backup_provider').val(),
+                    provider: backupProv,
                     apiKey: ($('#backup_api_key').val() || '').trim(),
+                    hasStoredKey: hasStoredKey('#backup_api_key', backupProv),
                     baseUrl: ($('#backup_base_url').val() || '').trim(),
                     model: ($('#backup_model').val() || '').trim()
                 };
             }
 
             // Primary slot
+            const provider = $('#primary_provider').val() || $('#sw_ai_provider').val() || 'openrouter';
             return {
                 slot: 'primary',
-                provider: $('#primary_provider').val() || $('#sw_ai_provider').val() || 'openrouter',
+                provider: provider,
                 apiKey: ($('#primary_api_key').val() || '').trim(),
+                hasStoredKey: hasStoredKey('#primary_api_key', provider),
                 baseUrl: ($('#primary_base_url').val() || '').trim(),
                 model: ($('#primary_model').val() || '').trim()
             };
@@ -303,7 +323,7 @@
             const $status = $('#fetch-status-' + slot);
             const $combobox = $('#sw-combobox-' + slot);
 
-            if (!creds.apiKey) {
+            if (!creds.apiKey && !creds.hasStoredKey) {
                 $status.html(
                     '<div style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; margin-top:6px; color:#991b1b; font-size:12.5px; font-weight:500;">' +
                     '<span class="dashicons dashicons-warning" style="font-size:15px; width:15px; height:15px;"></span>' +
@@ -337,6 +357,7 @@
                 },
                 data: {
                     provider: creds.provider,
+                    slot: creds.slot,
                     api_key: creds.apiKey,
                     base_url: creds.baseUrl
                 },
@@ -404,7 +425,7 @@
             const $result = $('#test-result-' + slot);
             const $badge = $('#secure-badge-' + slot);
 
-            if (!creds.apiKey) {
+            if (!creds.apiKey && !creds.hasStoredKey) {
                 $result.html(
                     '<div style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; margin-top:6px; color:#991b1b; font-size:12.5px; font-weight:500;">' +
                     '<span class="dashicons dashicons-warning" style="font-size:14px; width:14px; height:14px;"></span>' +
@@ -455,6 +476,7 @@
                 },
                 data: {
                     provider: creds.provider,
+                    slot: creds.slot,
                     api_key: creds.apiKey,
                     base_url: creds.baseUrl,
                     model: targetModel
@@ -922,9 +944,10 @@
             e.preventDefault();
             const $btn = $(this);
             const key = $('#sw_bing_api_key_input').val();
+            const hasSavedKey = $('#sw_bing_api_key_input').attr('data-has-key') === '1';
             const $res = $('#sw-bing-test-result');
 
-            if (!key) {
+            if (!key && !hasSavedKey) {
                 alert('Please enter a Bing Webmaster API Key.');
                 return;
             }

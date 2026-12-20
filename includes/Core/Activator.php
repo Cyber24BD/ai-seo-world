@@ -43,6 +43,9 @@ class Activator {
         self::init_default_options();
         self::schedule_events();
 
+        // One-time migration: encrypt legacy plaintext API keys / service JSON.
+        Options::migrate_secrets();
+
         // Generate IndexNow key if missing
         if (!Options::get('indexnow_api_key')) {
             $key = wp_generate_password(32, false, false);
@@ -132,7 +135,8 @@ class Activator {
             created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             KEY provider (provider),
-            KEY action (action)
+            KEY action (action),
+            KEY created_at (created_at)
         ) $charset_collate;";
         dbDelta($sql_ai_logs);
 

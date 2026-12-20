@@ -239,7 +239,7 @@ $pin_ver     = $opts['pinterest_verification'] ?? '';
                         <label><?php _e('Bing Webmaster API Key', 'seo-world'); ?></label>
                         <div class="sw-form-field">
                             <div style="display:flex; gap:8px;">
-                                <input type="password" id="sw_bing_api_key_input" name="seo_world[bing_api_key]" value="<?php echo esc_attr($bing_key); ?>" placeholder="Bing Webmaster API Key" class="regular-text" style="font-family:monospace;" />
+                                <input type="password" id="sw_bing_api_key_input" name="seo_world[bing_api_key]" value="" placeholder="<?php echo esc_attr($bing_key !== '' ? __('•••••••• (saved — leave blank to keep)', 'seo-world') : 'Bing Webmaster API Key'); ?>" data-has-key="<?php echo $bing_key !== '' ? '1' : '0'; ?>" class="regular-text" style="font-family:monospace;" autocomplete="off" />
                                 <button type="button" class="sw-btn-secondary" id="sw-btn-test-bing" style="padding:6px 12px; font-size:12px;">
                                     <?php echo Icons::get('refresh', 13); ?>
                                     <span><?php _e('Test', 'seo-world'); ?></span>

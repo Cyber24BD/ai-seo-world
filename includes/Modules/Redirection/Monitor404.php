@@ -180,20 +180,24 @@ class Monitor404 {
     /**
      * Daily maintenance: drop expired rows, then trim the log to `log_404_limit` rows.
      * Hooked to the `seo_world_daily_maintenance` cron event.
+     *
+     * @return array{expired:int,trimmed:int}
      */
     public static function prune_logs() {
         global $wpdb;
         $table = $wpdb->prefix . 'seo_world_404_logs';
+        $result = ['expired' => 0, 'trimmed' => 0];
 
         if (!self::table_exists()) {
-            return;
+            return $result;
         }
 
         $days = max(1, (int) Options::get('log_404_retention_days', 90));
-        $wpdb->query($wpdb->prepare(
+        $deleted = $wpdb->query($wpdb->prepare(
             "DELETE FROM $table WHERE last_occurred < DATE_SUB(NOW(), INTERVAL %d DAY)",
             $days
         ));
+        $result['expired'] = $deleted === false ? 0 : (int) $deleted;
 
         $limit = (int) Options::get('log_404_limit', 500);
         if ($limit > 0) {
@@ -204,8 +208,11 @@ class Monitor404 {
             ));
 
             if (!empty($threshold)) {
-                $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE id <= %d", (int) $threshold));
+                $deleted = $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE id <= %d", (int) $threshold));
+                $result['trimmed'] = $deleted === false ? 0 : (int) $deleted;
             }
         }
+
+        return $result;
     }
 }

@@ -14,6 +14,26 @@ class Options {
     const MODULES_KEY = 'seo_world_modules';
 
     /**
+     * Options whose values are encrypted at rest and decrypted transparently on read.
+     *
+     * @return string[]
+     */
+    public static function get_secret_keys(): array {
+        return [
+            'primary_api_key',
+            'backup_api_key',
+            'openai_api_key',
+            'openrouter_api_key',
+            'gemini_api_key',
+            'anthropic_api_key',
+            'deepseek_api_key',
+            'bing_api_key',
+            'indexnow_api_key',
+            'google_indexing_json',
+        ];
+    }
+
+    /**
      * Get default settings for the plugin.
      *
      * @return array
@@ -43,8 +63,10 @@ class Options {
             'openrouter_base_url'      => 'https://openrouter.ai/api/v1',
             'gemini_api_key'           => '',
             'gemini_model'             => 'gemini-1.5-flash',
+            'gemini_base_url'          => '',
             'anthropic_api_key'        => '',
             'anthropic_model'          => 'claude-3-5-haiku-20241022',
+            'anthropic_base_url'       => '',
             'deepseek_api_key'         => '',
             'deepseek_model'           => 'deepseek-chat',
             'deepseek_base_url'        => '',
@@ -86,6 +108,16 @@ class Options {
             'organization_social_profiles' => [],
             'organization_contact_phone'   => '',
 
+            // Visible Breadcrumbs (shortcode / block)
+            'breadcrumbs_enabled'       => 1,
+            'breadcrumbs_separator'     => '/',
+            'breadcrumbs_home_label'    => 'Home',
+            'breadcrumbs_show_on_front' => 0,
+
+            // Image Alt Text
+            'alt_text_max_length'       => 125,
+            'alt_text_audit_limit'      => 100,
+
             // Instant Indexing
             'indexnow_enabled'     => 1,
             'indexnow_api_key'     => '',
@@ -124,6 +156,11 @@ class Options {
             // AI Spend Guard — protects the provider account from runaway usage
             'ai_rate_limit_per_hour'   => 20,   // max AI requests per user per hour (0 = unlimited)
             'ai_daily_cost_limit'      => 5.00, // max estimated USD spend per day (0 = unlimited)
+
+            // AI Engine caching & log retention
+            'ai_cache_ttl'             => 300,  // response cache seconds (0 = disabled)
+            'ai_log_retention_days'    => 90,   // delete AI log rows older than this (0 = keep)
+            'ai_log_max_rows'          => 5000, // hard cap on AI log rows (0 = unlimited)
 
             // Uninstall behaviour — opt-in only, data is kept by default
             'delete_data_on_uninstall' => 0,
@@ -166,7 +203,17 @@ class Options {
      */
     public static function get($key = null, $default = null) {
         if (self::$cache === null) {
-            $options = get_option(self::OPTION_KEY, []);
+            $stored = get_option(self::OPTION_KEY, []);
+            $options = is_array($stored) ? $stored : [];
+
+            // One-time inline migration: encrypt any legacy plaintext secret values.
+            $encrypted = self::encrypt_secret_values($options);
+            if ($encrypted !== $options) {
+                update_option(self::OPTION_KEY, $encrypted);
+                $options = $encrypted;
+            }
+
+            $options = self::decrypt_secret_values($options);
             self::$cache = wp_parse_args($options, self::get_defaults());
         }
 
@@ -175,6 +222,64 @@ class Options {
         }
 
         return isset(self::$cache[$key]) ? self::$cache[$key] : $default;
+    }
+
+    /**
+     * Encrypt secret values in a raw options array. Non-secret keys and empty
+     * or already-encrypted values are left untouched.
+     *
+     * @param array $options
+     * @return array
+     */
+    private static function encrypt_secret_values(array $options): array {
+        foreach (self::get_secret_keys() as $key) {
+            if (isset($options[$key]) && is_string($options[$key]) && $options[$key] !== '') {
+                $options[$key] = Crypto::encrypt($options[$key]);
+            }
+        }
+        return $options;
+    }
+
+    /**
+     * Decrypt secret values in an options array for in-memory use.
+     *
+     * @param array $options
+     * @return array
+     */
+    private static function decrypt_secret_values(array $options): array {
+        foreach (self::get_secret_keys() as $key) {
+            if (isset($options[$key]) && is_string($options[$key]) && Crypto::is_encrypted($options[$key])) {
+                $options[$key] = Crypto::decrypt($options[$key]);
+            }
+        }
+        return $options;
+    }
+
+    /**
+     * Encrypt any plaintext secret values currently stored in the database.
+     *
+     * @return int Number of secret values migrated.
+     */
+    public static function migrate_secrets(): int {
+        $stored = get_option(self::OPTION_KEY, []);
+        if (!is_array($stored) || empty($stored)) {
+            return 0;
+        }
+
+        $encrypted = self::encrypt_secret_values($stored);
+        $changed   = 0;
+        foreach (self::get_secret_keys() as $key) {
+            if (isset($stored[$key], $encrypted[$key]) && $stored[$key] !== $encrypted[$key]) {
+                $changed++;
+            }
+        }
+
+        if ($changed > 0) {
+            update_option(self::OPTION_KEY, $encrypted);
+            self::flush_cache();
+        }
+
+        return $changed;
     }
 
     /**
@@ -200,6 +305,7 @@ class Options {
             $options[$key] = $value;
         }
 
+        $options = self::encrypt_secret_values($options);
         self::flush_cache();
 
         return update_option(self::OPTION_KEY, $options);

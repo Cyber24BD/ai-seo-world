@@ -52,18 +52,46 @@ class SpendGuard {
     /**
      * Count one request against the current user's hourly allowance.
      * Called after a successful generation so failed calls do not consume quota.
+     *
+     * Stores the window reset timestamp alongside the count so incrementing
+     * does not extend the original hour-long window.
      */
     public static function record_request(): void {
-        $key = self::rate_key();
-        $count = (int) get_transient($key);
-        set_transient($key, $count + 1, HOUR_IN_SECONDS);
+        $key   = self::rate_key();
+        $now   = time();
+        $value = get_transient($key);
+        $count = 0;
+        $reset = $now + HOUR_IN_SECONDS;
+
+        if (is_array($value)) {
+            $count = (int) ($value['count'] ?? 0);
+            $reset = (int) ($value['reset'] ?? $reset);
+        } elseif ($value !== false && $value !== null) {
+            // Legacy integer counter written before the window format existed.
+            $count = (int) $value;
+        }
+
+        if ($reset <= $now) {
+            $count = 0;
+            $reset = $now + HOUR_IN_SECONDS;
+        }
+
+        $count++;
+        set_transient($key, ['count' => $count, 'reset' => $reset], max(1, $reset - $now));
     }
 
     /**
      * Requests this user has made in the current rolling hour.
      */
     public static function user_requests_this_hour(): int {
-        return (int) get_transient(self::rate_key());
+        $value = get_transient(self::rate_key());
+        if (is_array($value)) {
+            if (isset($value['reset']) && (int) $value['reset'] <= time()) {
+                return 0;
+            }
+            return (int) ($value['count'] ?? 0);
+        }
+        return (int) $value;
     }
 
     /**

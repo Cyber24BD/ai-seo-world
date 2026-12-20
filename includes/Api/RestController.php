@@ -2,12 +2,14 @@
 namespace SeoWorld\Api;
 
 use SeoWorld\AI\AiManager;
+use SeoWorld\Admin\BulkEditor;
 use SeoWorld\Core\Options;
 use SeoWorld\Modules\Analytics\KeywordTracker;
 use SeoWorld\Modules\ContentAnalysis\Analyzer;
 use SeoWorld\Modules\InternalLinking\LinkAnalyzer;
 use SeoWorld\Modules\InstantIndexing\IndexNowClient;
 use SeoWorld\Modules\InstantIndexing\GoogleIndexingClient;
+use SeoWorld\Modules\Media\AltTextManager;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -55,6 +57,32 @@ class RestController {
         register_rest_route(self::NAMESPACE, '/ai/suggest-links', [
             'methods'             => 'POST',
             'callback'            => [__CLASS__, 'handle_suggest_links'],
+            'permission_callback' => [__CLASS__, 'check_edit_permission'],
+        ]);
+
+        // --- Bulk SEO Editor Routes (Requires edit_posts + per-post edit_post) ---
+        register_rest_route(self::NAMESPACE, '/bulk/save', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_bulk_save'],
+            'permission_callback' => [__CLASS__, 'check_edit_permission'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/bulk/generate', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_bulk_generate'],
+            'permission_callback' => [__CLASS__, 'check_edit_permission'],
+        ]);
+
+        // --- Image Alt Text Routes (Requires edit_posts + per-attachment edit_post) ---
+        register_rest_route(self::NAMESPACE, '/alt-text/generate', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_generate_alt_text'],
+            'permission_callback' => [__CLASS__, 'check_edit_permission'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/alt-text/save', [
+            'methods'             => 'POST',
+            'callback'            => [__CLASS__, 'handle_save_alt_text'],
             'permission_callback' => [__CLASS__, 'check_edit_permission'],
         ]);
 
@@ -361,6 +389,248 @@ class RestController {
         }
     }
 
+    /**
+     * Save bulk-edited metadata for up to 50 posts, reporting per-post failures.
+     */
+    public static function handle_bulk_save(\WP_REST_Request $request) {
+        $items = $request->get_param('items');
+        if (!is_array($items) || empty($items)) {
+            return new \WP_Error('invalid_items', __('Select at least one post.', 'seo-world'), ['status' => 400]);
+        }
+
+        if (count($items) > 50) {
+            $items = array_slice($items, 0, 50);
+        }
+
+        $updated = [];
+        $failed  = [];
+
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $post_id = (int) ($item['post_id'] ?? 0);
+            $post    = $post_id > 0 ? get_post($post_id) : null;
+
+            if (!$post || !in_array($post->post_type, BulkEditor::get_post_types(), true)) {
+                $failed[] = ['post_id' => $post_id, 'message' => __('Post not found.', 'seo-world')];
+                continue;
+            }
+
+            if (!current_user_can('edit_post', $post_id)) {
+                $failed[] = ['post_id' => $post_id, 'message' => __('Sorry, you are not allowed to edit this post.', 'seo-world')];
+                continue;
+            }
+
+            $fields = [];
+            foreach (['title', 'description', 'focus_keyword'] as $field) {
+                if (array_key_exists($field, $item)) {
+                    $fields[$field] = sanitize_text_field((string) $item[$field]);
+                }
+            }
+
+            $score       = BulkEditor::save_post_meta($post_id, $fields);
+            $updated[]   = ['post_id' => $post_id, 'score' => $score];
+        }
+
+        return rest_ensure_response([
+            'success' => true,
+            'updated' => $updated,
+            'failed'  => $failed,
+        ]);
+    }
+
+    /**
+     * Generate titles and/or descriptions with AI for up to 50 posts.
+     * Each post is processed independently so one failure does not abort the batch.
+     */
+    public static function handle_bulk_generate(\WP_REST_Request $request) {
+        $ids = [];
+        foreach ((array) $request->get_param('ids') as $raw_id) {
+            if (is_scalar($raw_id)) {
+                $id = (int) $raw_id;
+                if ($id > 0) {
+                    $ids[] = $id;
+                }
+            }
+        }
+        $ids = array_values(array_unique($ids));
+
+        if (empty($ids)) {
+            return new \WP_Error('invalid_ids', __('Select at least one post.', 'seo-world'), ['status' => 400]);
+        }
+
+        if (count($ids) > 50) {
+            $ids = array_slice($ids, 0, 50);
+        }
+
+        $fields = sanitize_key($request->get_param('fields') ?? 'both');
+        if (!in_array($fields, ['both', 'titles', 'descriptions'], true)) {
+            $fields = 'both';
+        }
+
+        $want_titles = $fields === 'both' || $fields === 'titles';
+        $want_descs  = $fields === 'both' || $fields === 'descriptions';
+
+        $updated = [];
+        $failed  = [];
+
+        foreach ($ids as $post_id) {
+            $post = get_post($post_id);
+            if (!$post || !in_array($post->post_type, BulkEditor::get_post_types(), true)) {
+                $failed[] = ['post_id' => $post_id, 'message' => __('Post not found.', 'seo-world')];
+                continue;
+            }
+
+            if (!current_user_can('edit_post', $post_id)) {
+                $failed[] = ['post_id' => $post_id, 'message' => __('Sorry, you are not allowed to edit this post.', 'seo-world')];
+                continue;
+            }
+
+            $post_title = wp_strip_all_tags(get_the_title($post_id));
+            $keyword    = (string) get_post_meta($post_id, '_seo_world_focus_keyword', true);
+            $content    = wp_strip_all_tags((string) $post->post_content);
+            if (function_exists('mb_substr')) {
+                $content = mb_substr($content, 0, 3000);
+            } else {
+                $content = substr($content, 0, 3000);
+            }
+
+            $saved  = [];
+            $errors = [];
+
+            if ($want_titles) {
+                try {
+                    $res   = AiManager::instance()->generate_meta_titles($post_title, $content, $keyword);
+                    $title = self::extract_first_item($res, 'titles', 'title');
+                    if ($title === '') {
+                        throw new \RuntimeException(__('The AI provider returned an empty title.', 'seo-world'));
+                    }
+                    update_post_meta($post_id, '_seo_world_title', $title);
+                    $saved['title'] = $title;
+                } catch (\Exception $e) {
+                    $errors[] = self::ai_error_message($e);
+                }
+            }
+
+            if ($want_descs) {
+                try {
+                    $res  = AiManager::instance()->generate_meta_descriptions($post_title, $content, $keyword);
+                    $desc = self::extract_first_item($res, 'descriptions', 'description');
+                    if ($desc === '') {
+                        throw new \RuntimeException(__('The AI provider returned an empty description.', 'seo-world'));
+                    }
+                    update_post_meta($post_id, '_seo_world_description', $desc);
+                    $saved['description'] = $desc;
+                } catch (\Exception $e) {
+                    $errors[] = self::ai_error_message($e);
+                }
+            }
+
+            if (!empty($saved)) {
+                $score     = BulkEditor::recalculate_score($post_id);
+                $updated[] = array_merge(['post_id' => $post_id, 'score' => $score], $saved);
+            } else {
+                $failed[] = [
+                    'post_id' => $post_id,
+                    'message' => !empty($errors) ? $errors[0] : __('Generation failed.', 'seo-world'),
+                ];
+            }
+        }
+
+        return rest_ensure_response([
+            'success' => true,
+            'updated' => $updated,
+            'failed'  => $failed,
+        ]);
+    }
+
+    /**
+     * Extract and sanitize the first generated string from an AI JSON response.
+     *
+     * @param array  $result
+     * @param string $list_key e.g. titles|descriptions
+     * @param string $item_key e.g. title|description
+     * @return string
+     */
+    private static function extract_first_item(array $result, string $list_key, string $item_key): string {
+        $data = $result['data'] ?? null;
+        if (!is_array($data)) {
+            return '';
+        }
+
+        if (isset($data[$list_key]) && is_array($data[$list_key])) {
+            foreach ($data[$list_key] as $item) {
+                if (is_array($item) && isset($item[$item_key]) && is_string($item[$item_key]) && trim($item[$item_key]) !== '') {
+                    return sanitize_text_field($item[$item_key]);
+                }
+                if (is_string($item) && trim($item) !== '') {
+                    return sanitize_text_field($item);
+                }
+            }
+        }
+
+        if (isset($data[$item_key]) && is_string($data[$item_key]) && trim($data[$item_key]) !== '') {
+            return sanitize_text_field($data[$item_key]);
+        }
+
+        return '';
+    }
+
+    /**
+     * Generate and save alt text for one attachment.
+     */
+    public static function handle_generate_alt_text(\WP_REST_Request $request) {
+        $attachment_id = (int) $request->get_param('attachment_id');
+        $keyword       = sanitize_text_field($request->get_param('keyword') ?? '');
+        $attachment    = $attachment_id > 0 ? get_post($attachment_id) : null;
+
+        if (!$attachment || $attachment->post_type !== 'attachment') {
+            return new \WP_Error('invalid_attachment', __('Attachment not found.', 'seo-world'), ['status' => 404]);
+        }
+
+        if (!current_user_can('edit_post', $attachment_id)) {
+            return new \WP_Error(
+                'rest_forbidden',
+                __('Sorry, you are not allowed to edit this attachment.', 'seo-world'),
+                ['status' => rest_authorization_required_code()]
+            );
+        }
+
+        try {
+            $alt = AltTextManager::generate($attachment_id, $keyword);
+            return rest_ensure_response(['success' => true, 'alt_text' => $alt]);
+        } catch (\Exception $e) {
+            return self::ai_error_response($e);
+        }
+    }
+
+    /**
+     * Save manually edited alt text for one attachment.
+     */
+    public static function handle_save_alt_text(\WP_REST_Request $request) {
+        $attachment_id = (int) $request->get_param('attachment_id');
+        $alt_text      = sanitize_text_field($request->get_param('alt_text') ?? '');
+        $attachment    = $attachment_id > 0 ? get_post($attachment_id) : null;
+
+        if (!$attachment || $attachment->post_type !== 'attachment') {
+            return new \WP_Error('invalid_attachment', __('Attachment not found.', 'seo-world'), ['status' => 404]);
+        }
+
+        if (!current_user_can('edit_post', $attachment_id)) {
+            return new \WP_Error(
+                'rest_forbidden',
+                __('Sorry, you are not allowed to edit this attachment.', 'seo-world'),
+                ['status' => rest_authorization_required_code()]
+            );
+        }
+
+        $alt = AltTextManager::save_alt_text($attachment_id, $alt_text);
+
+        return rest_ensure_response(['success' => true, 'alt_text' => $alt]);
+    }
+
     public static function handle_analyze(\WP_REST_Request $request) {
         $keyword  = sanitize_text_field($request->get_param('keyword') ?? '');
         $sec_kws  = sanitize_text_field($request->get_param('secondary_keywords') ?? '');
@@ -373,11 +643,78 @@ class RestController {
         return rest_ensure_response(['success' => true, 'data' => $result]);
     }
 
+    /**
+     * Resolve a provider's stored API key or base URL when the request omits it.
+     *
+     * Settings fields are masked, so the dashboard may send an empty `api_key`.
+     * Resolution order prefers the slot's stored credential, then the
+     * provider-specific legacy option.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function resolve_provider_credentials(string $provider_id, string $api_key, string $base_url, string $slot = ''): array {
+        $primary_provider = (string) Options::get('primary_provider', Options::get('ai_provider', ''));
+        $backup_provider  = (string) Options::get('backup_provider', '');
+
+        if ($api_key === '') {
+            $candidates = [];
+            if ($slot === 'backup' && $backup_provider === $provider_id) {
+                $candidates[] = 'backup_api_key';
+            } elseif ($slot === 'primary' && $primary_provider === $provider_id) {
+                $candidates[] = 'primary_api_key';
+            }
+            $candidates[] = $provider_id . '_api_key';
+            if ($primary_provider === $provider_id) {
+                $candidates[] = 'primary_api_key';
+            }
+            if ($backup_provider === $provider_id) {
+                $candidates[] = 'backup_api_key';
+            }
+
+            foreach (array_unique($candidates) as $key) {
+                $stored = Options::get($key, '');
+                if (is_string($stored) && $stored !== '') {
+                    $api_key = $stored;
+                    break;
+                }
+            }
+        }
+
+        if ($base_url === '') {
+            $base_candidates = [];
+            if ($slot === 'backup' && $backup_provider === $provider_id) {
+                $base_candidates[] = 'backup_base_url';
+            } elseif ($slot === 'primary' && $primary_provider === $provider_id) {
+                $base_candidates[] = 'primary_base_url';
+            }
+            $base_candidates[] = $provider_id . '_base_url';
+            if ($primary_provider === $provider_id) {
+                $base_candidates[] = 'primary_base_url';
+            }
+            if ($backup_provider === $provider_id) {
+                $base_candidates[] = 'backup_base_url';
+            }
+
+            foreach (array_unique($base_candidates) as $key) {
+                $stored = Options::get($key, '');
+                if (is_string($stored) && $stored !== '') {
+                    $base_url = $stored;
+                    break;
+                }
+            }
+        }
+
+        return [$api_key, $base_url];
+    }
+
     public static function handle_test_connection(\WP_REST_Request $request) {
         $provider_id = sanitize_text_field($request->get_param('provider') ?? '');
         $api_key     = sanitize_text_field($request->get_param('api_key') ?? '');
         $base_url    = sanitize_text_field($request->get_param('base_url') ?? '');
         $model       = sanitize_text_field($request->get_param('model') ?? '');
+        $slot        = sanitize_key($request->get_param('slot') ?? '');
+
+        list($api_key, $base_url) = self::resolve_provider_credentials($provider_id, $api_key, $base_url, $slot);
 
         try {
             $provider = AiManager::instance()->get_provider($provider_id);
@@ -395,6 +732,9 @@ class RestController {
         $provider_id = sanitize_text_field($request->get_param('provider') ?? '');
         $api_key     = sanitize_text_field($request->get_param('api_key') ?? '');
         $base_url    = sanitize_text_field($request->get_param('base_url') ?? '');
+        $slot        = sanitize_key($request->get_param('slot') ?? '');
+
+        list($api_key, $base_url) = self::resolve_provider_credentials($provider_id, $api_key, $base_url, $slot);
 
         try {
             $provider = AiManager::instance()->get_provider($provider_id);
@@ -780,6 +1120,10 @@ class RestController {
 
     public static function handle_test_bing(\WP_REST_Request $request) {
         $key = sanitize_text_field($request->get_param('api_key') ?? '');
+        if ($key === '') {
+            $stored = Options::get('bing_api_key', '');
+            $key = is_string($stored) ? $stored : '';
+        }
         $res = \SeoWorld\Modules\Analytics\BingConnector::test_api_key($key);
         return rest_ensure_response($res);
     }

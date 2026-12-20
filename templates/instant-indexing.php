@@ -84,7 +84,7 @@ $google_json  = $opts['google_indexing_json'];
                 <div class="sw-form-row">
                     <label for="indexnow_api_key"><?php _e('IndexNow API Key', 'seo-world'); ?></label>
                     <div class="sw-form-field">
-                        <input type="text" name="seo_world[indexnow_api_key]" id="indexnow_api_key" value="<?php echo esc_attr($indexnow_key); ?>" class="regular-text" />
+                        <input type="password" name="seo_world[indexnow_api_key]" id="indexnow_api_key" value="" placeholder="<?php echo esc_attr($indexnow_key !== '' ? __('•••••••• (saved — leave blank to keep)', 'seo-world') : __('Generated automatically on activation', 'seo-world')); ?>" data-has-key="<?php echo $indexnow_key !== '' ? '1' : '0'; ?>" class="regular-text" autocomplete="off" />
                         <p class="description">
                             <?php _e('Verification file served at:', 'seo-world'); ?> 
                             <a href="<?php echo esc_url($key_file_url); ?>" target="_blank" style="color:#09090b; font-weight:600;"><code><?php echo esc_html($key_file_url); ?></code></a>
@@ -95,8 +95,8 @@ $google_json  = $opts['google_indexing_json'];
                 <div class="sw-form-row" style="margin-bottom:0;">
                     <label for="seo_world_google_json"><?php _e('Google Service Account JSON', 'seo-world'); ?></label>
                     <div class="sw-form-field">
-                        <textarea name="seo_world_google_json" id="seo_world_google_json" rows="6" class="large-text" placeholder='{"type": "service_account", "project_id": "...", ...}' style="font-family:monospace; font-size:12px;"><?php echo esc_textarea($google_json); ?></textarea>
-                        <p class="description"><?php _e('Paste the private JSON key from your Google Cloud Console with Indexing API enabled.', 'seo-world'); ?></p>
+                        <textarea name="seo_world_google_json" id="seo_world_google_json" rows="6" class="large-text" placeholder='<?php echo $google_json !== '' ? esc_attr__('A service account JSON is saved. Paste a new one to replace it, or leave blank to keep the saved value.', 'seo-world') : '{"type": "service_account", "project_id": "...", ...}'; ?>' style="font-family:monospace; font-size:12px;"></textarea>
+                        <p class="description"><?php _e('Paste the private JSON key from your Google Cloud Console with Indexing API enabled. Stored encrypted; leave blank to keep the saved value.', 'seo-world'); ?></p>
                     </div>
                 </div>
             </div>

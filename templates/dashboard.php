@@ -120,6 +120,68 @@ $active_count     = count(array_filter($active_modules));
         </div>
     </div>
 
+    <!-- AI Usage Breakdown -->
+    <div class="sw-card-panel">
+        <div class="sw-card-panel-header">
+            <div class="sw-panel-title-group">
+                <div class="sw-panel-icon-circle">
+                    <?php echo Icons::get('coins', 18); ?>
+                </div>
+                <div>
+                    <h2><?php _e('AI Usage & Spend Breakdown', 'seo-world'); ?></h2>
+                    <p><?php _e('Logged token usage grouped by provider, model and action. Old records are pruned automatically.', 'seo-world'); ?></p>
+                </div>
+            </div>
+            <a href="<?php echo esc_url(admin_url('admin.php?page=seo-world-settings')); ?>" class="sw-btn-secondary">
+                <?php echo Icons::get('shield-check', 14); ?>
+                <span><?php _e('Spend & Retention Settings', 'seo-world'); ?></span>
+            </a>
+        </div>
+        <div class="sw-card-panel-body">
+            <?php
+            $usage_groups = [
+                'by_provider' => ['label' => __('By Provider', 'seo-world'), 'key' => 'provider', 'fallback' => __('No provider usage yet.', 'seo-world')],
+                'by_model'    => ['label' => __('By Model', 'seo-world'), 'key' => 'model', 'fallback' => __('No model usage yet.', 'seo-world')],
+                'by_action'   => ['label' => __('By Action', 'seo-world'), 'key' => 'action', 'fallback' => __('No action usage yet.', 'seo-world')],
+            ];
+            $stats['by_provider'] = isset($stats['by_provider']) && is_array($stats['by_provider']) ? $stats['by_provider'] : [];
+            $stats['by_model']    = isset($stats['by_model']) && is_array($stats['by_model']) ? $stats['by_model'] : [];
+            $stats['by_action']   = isset($stats['by_action']) && is_array($stats['by_action']) ? $stats['by_action'] : [];
+            ?>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px;">
+                <?php foreach ($usage_groups as $group_key => $group): ?>
+                    <div>
+                        <h3 style="margin:0 0 10px; font-size:13px; font-weight:700; color:#09090b;"><?php echo esc_html($group['label']); ?></h3>
+                        <?php if (empty($stats[$group_key])): ?>
+                            <p style="margin:0; font-size:12.5px; color:#71717a;"><?php echo esc_html($group['fallback']); ?></p>
+                        <?php else: ?>
+                            <table class="sw-clean-table">
+                                <thead>
+                                    <tr>
+                                        <th><?php echo esc_html($group['label']); ?></th>
+                                        <th><?php _e('Calls', 'seo-world'); ?></th>
+                                        <th><?php _e('Tokens', 'seo-world'); ?></th>
+                                        <th><?php _e('Cost', 'seo-world'); ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (array_slice($stats[$group_key], 0, 5) as $row): ?>
+                                        <tr>
+                                            <td><code><?php echo esc_html($row[$group['key']] ?? '—'); ?></code></td>
+                                            <td><?php echo esc_html(number_format((int) ($row['calls'] ?? 0))); ?></td>
+                                            <td><?php echo esc_html(number_format((int) ($row['tokens'] ?? 0))); ?></td>
+                                            <td>$<?php echo esc_html(number_format((float) ($row['cost'] ?? 0), 4)); ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+
     <!-- Card-Based Table 1: Dual-Slot Infrastructure & Health (16px radius) -->
     <div class="sw-card-panel">
         <div class="sw-card-panel-header">

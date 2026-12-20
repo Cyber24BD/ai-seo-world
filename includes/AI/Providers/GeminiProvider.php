@@ -1,6 +1,8 @@
 <?php
 namespace SeoWorld\AI\Providers;
 
+use SeoWorld\AI\AiProviderException;
+use SeoWorld\AI\Pricing;
 use SeoWorld\AI\ProviderInterface;
 use SeoWorld\Core\Options;
 
@@ -9,6 +11,10 @@ if (!defined('ABSPATH')) {
 }
 
 class GeminiProvider implements ProviderInterface {
+    use ProviderHelpers;
+
+    const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+
     public function get_id(): string {
         return 'gemini';
     }
@@ -25,12 +31,42 @@ class GeminiProvider implements ProviderInterface {
         ];
     }
 
+    public function get_base_url(): string {
+        $custom = trim((string) Options::get('gemini_base_url', ''));
+        if (!empty($custom)) {
+            return rtrim($custom, '/');
+        }
+        return self::DEFAULT_BASE_URL;
+    }
+
     private function get_api_key(): string {
-        return trim(Options::get('gemini_api_key', ''));
+        return trim((string) Options::get('gemini_api_key', ''));
     }
 
     private function get_model(): string {
         return Options::get('gemini_model', 'gemini-1.5-flash');
+    }
+
+    private function get_models_endpoint(string $base_url = ''): string {
+        $base = $this->resolve_base_url($base_url, $this->get_base_url());
+        if (preg_match('#/models/?$#i', $base)) {
+            return rtrim($base, '/');
+        }
+        return $base . '/models';
+    }
+
+    private function get_generate_endpoint(string $base_url, string $model, string $api_key): string {
+        $base = $this->resolve_base_url($base_url, $this->get_base_url());
+
+        if (strpos($base, ':generateContent') !== false) {
+            $url = $base;
+        } elseif (preg_match('#/models/?$#i', $base)) {
+            $url = rtrim($base, '/') . '/' . rawurlencode($model) . ':generateContent';
+        } else {
+            $url = $base . '/models/' . rawurlencode($model) . ':generateContent';
+        }
+
+        return $url . (strpos($url, '?') !== false ? '&' : '?') . 'key=' . urlencode($api_key);
     }
 
     public function test_connection(string $api_key = '', string $base_url = '', string $model = ''): array {
@@ -42,8 +78,10 @@ class GeminiProvider implements ProviderInterface {
         $chosen_model = !empty($model) ? trim($model) : $this->get_model();
 
         try {
-            $options = ['model' => $chosen_model];
-            if (!empty($key)) $options['api_key'] = $key;
+            $options = ['model' => $chosen_model, 'api_key' => $key];
+            if (!empty($base_url)) {
+                $options['base_url'] = $base_url;
+            }
 
             $this->generate_text('Respond with one word: Connected.', $options);
             return [
@@ -61,7 +99,8 @@ class GeminiProvider implements ProviderInterface {
             return ['success' => false, 'message' => __('Please enter a Google AI Studio API Key to fetch models.', 'seo-world')];
         }
 
-        $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models?key=' . urlencode($key);
+        $endpoint = $this->get_models_endpoint($base_url);
+        $endpoint .= (strpos($endpoint, '?') !== false ? '&' : '?') . 'key=' . urlencode($key);
         $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_get($endpoint, ['timeout' => $timeout]);
 
@@ -101,7 +140,10 @@ class GeminiProvider implements ProviderInterface {
     public function generate_text(string $prompt, array $options = []): array {
         $api_key = !empty($options['api_key']) ? trim($options['api_key']) : $this->get_api_key();
         if (empty($api_key)) {
-            throw new \Exception(__('Google Gemini API key is missing. Please configure it in SEO World AI settings.', 'seo-world'));
+            throw new AiProviderException(
+                __('Google Gemini API key is missing. Please configure it in SEO World AI settings.', 'seo-world'),
+                AiProviderException::CODE_CONFIG
+            );
         }
 
         $model = !empty($options['model']) ? $options['model'] : $this->get_model();
@@ -109,7 +151,7 @@ class GeminiProvider implements ProviderInterface {
         $max_tokens = isset($options['max_tokens']) ? (int)$options['max_tokens'] : 1500;
         $system_prompt = !empty($options['system']) ? $options['system'] : 'You are an elite, world-class SEO strategist and copywriter.';
 
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . urlencode($api_key);
+        $url = $this->get_generate_endpoint(isset($options['base_url']) ? (string) $options['base_url'] : '', $model, $api_key);
 
         $payload = [
             'contents' => [
@@ -148,7 +190,7 @@ class GeminiProvider implements ProviderInterface {
         ]);
 
         if (is_wp_error($response)) {
-            throw new \Exception(sprintf(__('AI Request Error: %s', 'seo-world'), $response->get_error_message()));
+            throw AiProviderException::from_wp_error($response);
         }
 
         $status = wp_remote_retrieve_response_code($response);
@@ -156,15 +198,23 @@ class GeminiProvider implements ProviderInterface {
         $data = json_decode($raw_body, true);
 
         if ($status !== 200) {
-            $error_msg = isset($data['error']['message']) ? $data['error']['message'] : __('Gemini API error occurred (Status ' . $status . ')', 'seo-world');
-            throw new \Exception($error_msg);
+            $error_msg = (is_array($data) && isset($data['error']['message'])) ? $data['error']['message'] : '';
+            throw AiProviderException::from_http((int) $status, $error_msg, 'Gemini');
+        }
+
+        if (!is_array($data)) {
+            throw new AiProviderException(
+                __('Invalid JSON response received from Gemini.', 'seo-world'),
+                AiProviderException::CODE_INVALID_RESPONSE
+            );
         }
 
         $content = isset($data['candidates'][0]['content']['parts'][0]['text']) ? trim($data['candidates'][0]['content']['parts'][0]['text']) : '';
         $prompt_tokens = isset($data['usageMetadata']['promptTokenCount']) ? (int)$data['usageMetadata']['promptTokenCount'] : 0;
         $completion_tokens = isset($data['usageMetadata']['candidatesTokenCount']) ? (int)$data['usageMetadata']['candidatesTokenCount'] : 0;
 
-        $cost = ($prompt_tokens * 0.000000075) + ($completion_tokens * 0.0000003);
+        $reported_cost = isset($data['usageMetadata']['cost']) ? (float) $data['usageMetadata']['cost'] : 0.0;
+        $cost = $reported_cost > 0 ? $reported_cost : Pricing::estimate($this->get_id(), $model, $prompt_tokens, $completion_tokens);
 
         return [
             'text'              => $content,
@@ -183,12 +233,7 @@ class GeminiProvider implements ProviderInterface {
         }
 
         $result = $this->generate_text($prompt, $options);
-        $clean = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($result['text']));
-        $decoded = json_decode($clean, true);
-
-        if ($decoded === null) {
-            throw new \Exception(__('AI returned invalid JSON response.', 'seo-world') . ' Output: ' . substr($result['text'], 0, 150));
-        }
+        $decoded = $this->decode_json_text($result['text'], 'Gemini');
 
         return [
             'data'              => $decoded,

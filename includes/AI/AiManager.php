@@ -145,7 +145,7 @@ class AiManager {
     }
 
     /**
-     * Execute text generation with automated failover and token logging.
+     * Execute text generation with automated failover, retry, caching and token logging.
      *
      * @param string $action
      * @param string $prompt
@@ -154,31 +154,59 @@ class AiManager {
      * @throws \Exception
      */
     public function generate_text(string $action, string $prompt, array $options = []): array {
+        return $this->run('text', $action, $prompt, $options);
+    }
+
+    /**
+     * Execute JSON generation with automated failover, retry, caching and token logging.
+     *
+     * @param string $action
+     * @param string $prompt
+     * @param array $options
+     * @return array
+     * @throws \Exception
+     */
+    public function generate_json(string $action, string $prompt, array $options = []): array {
+        return $this->run('json', $action, $prompt, $options);
+    }
+
+    /**
+     * Shared generation pipeline for text and JSON modes.
+     *
+     * Order: spend policy -> response cache -> primary (with bounded retry) ->
+     * backup failover -> log/record success. Timeouts skip failover so a slow
+     * provider never doubles the editor wait.
+     *
+     * @param string $mode 'text' or 'json'
+     * @param string $action
+     * @param string $prompt
+     * @param array $options
+     * @return array
+     * @throws \Exception
+     */
+    private function run(string $mode, string $action, string $prompt, array $options): array {
         // Refuse before any provider call when a spend or rate ceiling is reached.
         // Thrown outside the try block so a policy block never triggers failover.
         SpendGuard::assert_can_spend();
 
         $primary = $this->get_primary_config();
         $provider = $this->get_provider($primary['provider']);
+        $primary_opts = $this->build_provider_options($primary, $options);
 
-        $primary_opts = array_merge([
-            'model'    => $primary['model'],
-            'api_key'  => $primary['api_key'],
-            'base_url' => $primary['base_url'],
-        ], $options);
+        $cache_key = $this->build_cache_key($mode, $action, $provider->get_id(), $prompt, $primary_opts);
+        $cache_ttl = $this->get_cache_ttl($options);
+        if ($cache_ttl > 0 && empty($options['no_cache'])) {
+            $cached = get_transient($cache_key);
+            if (is_array($cached)) {
+                $cached['cached'] = true;
+                return $cached;
+            }
+        }
 
         try {
-            $result = $provider->generate_text($prompt, $primary_opts);
-            $chosen_model = !empty($primary_opts['model']) ? $primary_opts['model'] : $provider->get_model();
-            TokenTracker::log(
-                $provider->get_id(),
-                $chosen_model,
-                $action,
-                $result['prompt_tokens'] ?? 0,
-                $result['completion_tokens'] ?? 0,
-                $result['cost'] ?? 0.0
-            );
-            SpendGuard::record_request();
+            $result = $this->invoke_with_retry($provider, $mode, $prompt, $primary_opts);
+            $this->record_success($provider, $primary_opts, $action, $result);
+            $this->store_cache($cache_key, $result, $cache_ttl, $options);
             return $result;
         } catch (\Exception $primary_exception) {
             // A timeout is not a broken provider: retrying on the backup engine would
@@ -190,29 +218,17 @@ class AiManager {
             $backup = $this->get_backup_config();
             if ($backup['enabled'] && !empty($backup['model']) && !empty($backup['api_key'])) {
                 $backup_provider = $this->get_provider($backup['provider']);
-                $backup_opts = array_merge([
-                    'model'    => $backup['model'],
-                    'api_key'  => $backup['api_key'],
-                    'base_url' => $backup['base_url'],
-                ], $options);
+                $backup_opts = $this->build_provider_options($backup, $options);
 
                 try {
-                    $result = $backup_provider->generate_text($prompt, $backup_opts);
+                    $result = $this->invoke_with_retry($backup_provider, $mode, $prompt, $backup_opts);
                     $result['failover_triggered'] = true;
                     $result['failover_from'] = $primary['provider'] . ' (' . $primary['model'] . ')';
                     $result['failover_to']   = $backup['provider'] . ' (' . $backup['model'] . ')';
-                    $result['failover_error']= $primary_exception->getMessage();
+                    $result['failover_error'] = $primary_exception->getMessage();
 
-                    $chosen_model = !empty($backup_opts['model']) ? $backup_opts['model'] : $backup_provider->get_model();
-                    TokenTracker::log(
-                        $backup_provider->get_id(),
-                        $chosen_model,
-                        $action . '_failover',
-                        $result['prompt_tokens'] ?? 0,
-                        $result['completion_tokens'] ?? 0,
-                        $result['cost'] ?? 0.0
-                    );
-                    SpendGuard::record_request();
+                    $this->record_success($backup_provider, $backup_opts, $action . '_failover', $result);
+                    $this->store_cache($cache_key, $result, $cache_ttl, $options);
                     return $result;
                 } catch (\Exception $backup_exception) {
                     throw new \Exception(sprintf(
@@ -229,100 +245,156 @@ class AiManager {
     }
 
     /**
-     * Detect a transport timeout so failover can be skipped.
+     * Build provider request options from a slot configuration.
      *
-     * @param \Exception $e
-     * @return bool
+     * @param array $config
+     * @param array $options
+     * @return array
      */
-    private function is_timeout_exception(\Exception $e): bool {
-        $message = strtolower($e->getMessage());
-        foreach (['timed out', 'timeout', 'curl error 28', 'operation timed out'] as $needle) {
-            if (strpos($message, $needle) !== false) {
-                return true;
-            }
-        }
-        return false;
+    private function build_provider_options(array $config, array $options): array {
+        return array_merge([
+            'model'    => $config['model'],
+            'api_key'  => $config['api_key'],
+            'base_url' => $config['base_url'],
+        ], $options);
     }
 
     /**
-     * Execute JSON generation with automated failover and token logging.
+     * Call a provider with bounded retry + short backoff for retryable errors.
      *
-     * @param string $action
+     * @param ProviderInterface $provider
+     * @param string $mode
      * @param string $prompt
      * @param array $options
      * @return array
      * @throws \Exception
      */
-    public function generate_json(string $action, string $prompt, array $options = []): array {
-        // Refuse before any provider call when a spend or rate ceiling is reached.
-        SpendGuard::assert_can_spend();
+    private function invoke_with_retry(ProviderInterface $provider, string $mode, string $prompt, array $options): array {
+        $max_retries = max(0, (int) apply_filters('seo_world_ai_max_retries', 1));
+        $attempt = 0;
 
-        $primary = $this->get_primary_config();
-        $provider = $this->get_provider($primary['provider']);
-
-        $primary_opts = array_merge([
-            'model'    => $primary['model'],
-            'api_key'  => $primary['api_key'],
-            'base_url' => $primary['base_url'],
-        ], $options);
-
-        try {
-            $result = $provider->generate_json($prompt, $primary_opts);
-            $chosen_model = !empty($primary_opts['model']) ? $primary_opts['model'] : $provider->get_model();
-            TokenTracker::log(
-                $provider->get_id(),
-                $chosen_model,
-                $action,
-                $result['prompt_tokens'] ?? 0,
-                $result['completion_tokens'] ?? 0,
-                $result['cost'] ?? 0.0
-            );
-            SpendGuard::record_request();
-            return $result;
-        } catch (\Exception $primary_exception) {
-            if ($this->is_timeout_exception($primary_exception)) {
-                throw $primary_exception;
-            }
-
-            $backup = $this->get_backup_config();
-            if ($backup['enabled'] && !empty($backup['model']) && !empty($backup['api_key'])) {
-                $backup_provider = $this->get_provider($backup['provider']);
-                $backup_opts = array_merge([
-                    'model'    => $backup['model'],
-                    'api_key'  => $backup['api_key'],
-                    'base_url' => $backup['base_url'],
-                ], $options);
-
-                try {
-                    $result = $backup_provider->generate_json($prompt, $backup_opts);
-                    $result['failover_triggered'] = true;
-                    $result['failover_from'] = $primary['provider'] . ' (' . $primary['model'] . ')';
-                    $result['failover_to']   = $backup['provider'] . ' (' . $backup['model'] . ')';
-                    $result['failover_error']= $primary_exception->getMessage();
-
-                    $chosen_model = !empty($backup_opts['model']) ? $backup_opts['model'] : $backup_provider->get_model();
-                    TokenTracker::log(
-                        $backup_provider->get_id(),
-                        $chosen_model,
-                        $action . '_failover',
-                        $result['prompt_tokens'] ?? 0,
-                        $result['completion_tokens'] ?? 0,
-                        $result['cost'] ?? 0.0
-                    );
-                    SpendGuard::record_request();
-                    return $result;
-                } catch (\Exception $backup_exception) {
-                    throw new \Exception(sprintf(
-                        __('Both Primary AI Engine (%s) and Backup Failover (%s) failed. Primary error: %s | Backup error: %s', 'seo-world'),
-                        esc_html($primary['model']),
-                        esc_html($backup['model']),
-                        esc_html($primary_exception->getMessage()),
-                        esc_html($backup_exception->getMessage())
-                    ));
+        while (true) {
+            try {
+                return $mode === 'json'
+                    ? $provider->generate_json($prompt, $options)
+                    : $provider->generate_text($prompt, $options);
+            } catch (\Exception $e) {
+                // Timeouts are never retried: a second full wait only stalls the editor.
+                if ($attempt >= $max_retries || $this->is_timeout_exception($e) || !$this->is_retryable_exception($e)) {
+                    throw $e;
+                }
+                $attempt++;
+                $delay_ms = (int) apply_filters('seo_world_ai_retry_delay_ms', 300);
+                $delay_ms = max(0, min(5000, $delay_ms));
+                if ($delay_ms > 0) {
+                    usleep($delay_ms * 1000 * $attempt);
                 }
             }
-            throw $primary_exception;
         }
+    }
+
+    /**
+     * Log a successful call and consume one request of the hourly quota.
+     *
+     * @param ProviderInterface $provider
+     * @param array $options
+     * @param string $action
+     * @param array $result
+     */
+    private function record_success(ProviderInterface $provider, array $options, string $action, array $result): void {
+        $model = !empty($options['model']) ? $options['model'] : Options::get($provider->get_id() . '_model', $provider->get_id());
+        TokenTracker::log(
+            $provider->get_id(),
+            $model,
+            $action,
+            $result['prompt_tokens'] ?? 0,
+            $result['completion_tokens'] ?? 0,
+            $result['cost'] ?? 0.0
+        );
+        SpendGuard::record_request();
+    }
+
+    /**
+     * Cache TTL for a request, honouring a per-call override.
+     *
+     * @param array $options
+     * @return int
+     */
+    private function get_cache_ttl(array $options): int {
+        if (isset($options['cache_ttl'])) {
+            $ttl = (int) $options['cache_ttl'];
+        } else {
+            $ttl = (int) Options::get('ai_cache_ttl', 300);
+        }
+        return max(0, (int) apply_filters('seo_world_ai_cache_ttl', $ttl, $options));
+    }
+
+    /**
+     * Build a transient key for a deterministic generation request.
+     *
+     * @param string $mode
+     * @param string $action
+     * @param string $provider_id
+     * @param string $prompt
+     * @param array $options
+     * @return string
+     */
+    private function build_cache_key(string $mode, string $action, string $provider_id, string $prompt, array $options): string {
+        $relevant = [
+            'mode'     => $mode,
+            'action'   => $action,
+            'provider' => $provider_id,
+            'model'    => $options['model'] ?? '',
+            'base_url' => $options['base_url'] ?? '',
+            'prompt'   => $prompt,
+            'system'   => $options['system'] ?? '',
+            'json'     => !empty($options['json']),
+            'temp'     => $options['temperature'] ?? null,
+            'max'      => $options['max_tokens'] ?? null,
+        ];
+        return 'seo_world_ai_c_' . md5((string) wp_json_encode($relevant));
+    }
+
+    /**
+     * Persist a successful result in the transient cache.
+     *
+     * @param string $key
+     * @param array $result
+     * @param int $ttl
+     * @param array $options
+     */
+    private function store_cache(string $key, array $result, int $ttl, array $options): void {
+        if ($ttl <= 0 || !empty($options['no_cache']) || empty($result)) {
+            return;
+        }
+        set_transient($key, $result, $ttl);
+    }
+
+    /**
+     * Whether a provider failure is transient and safe to retry once.
+     *
+     * @param \Exception $e
+     * @return bool
+     */
+    private function is_retryable_exception(\Exception $e): bool {
+        if ($e instanceof AiProviderException) {
+            return $e->is_retryable();
+        }
+        return false;
+    }
+
+    /**
+     * Detect a transport timeout so retry/failover can be skipped.
+     *
+     * @param \Exception $e
+     * @return bool
+     */
+    private function is_timeout_exception(\Exception $e): bool {
+        if ($e instanceof AiProviderException) {
+            return $e->is_timeout();
+        }
+        // Backward compatibility for third-party providers still throwing plain \Exception.
+        return AiProviderException::looks_like_timeout($e->getMessage());
     }
 
     /**
@@ -379,6 +451,16 @@ class AiManager {
         $snippet = substr(wp_strip_all_tags($content), 0, 3000);
         $prompt = Prompts::extract_keywords($title, $snippet);
         return $this->generate_json('extract_keywords', $prompt);
+    }
+
+    /**
+     * High-level: Generate a descriptive alt text for an image attachment.
+     */
+    public function generate_alt_text(string $title, string $context = '', string $keyword = ''): array {
+        $max_length = max(20, (int) Options::get('alt_text_max_length', 125));
+        $language   = Options::get('ai_language', 'en');
+        $prompt     = Prompts::image_alt_text($title, $context, $keyword, $max_length, $language);
+        return $this->generate_json('generate_alt_text', $prompt, ['max_tokens' => 300]);
     }
 
     /**

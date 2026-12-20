@@ -1,6 +1,8 @@
 <?php
 namespace SeoWorld\AI\Providers;
 
+use SeoWorld\AI\AiProviderException;
+use SeoWorld\AI\Pricing;
 use SeoWorld\AI\ProviderInterface;
 use SeoWorld\Core\Options;
 
@@ -9,7 +11,10 @@ if (!defined('ABSPATH')) {
 }
 
 class AnthropicProvider implements ProviderInterface {
+    use ProviderHelpers;
+
     const API_URL = 'https://api.anthropic.com/v1/messages';
+    const DEFAULT_BASE_URL = 'https://api.anthropic.com/v1';
 
     public function get_id(): string {
         return 'anthropic';
@@ -27,12 +32,38 @@ class AnthropicProvider implements ProviderInterface {
         ];
     }
 
+    public function get_base_url(): string {
+        $custom = trim((string) Options::get('anthropic_base_url', ''));
+        if (!empty($custom)) {
+            return rtrim($custom, '/');
+        }
+        return self::DEFAULT_BASE_URL;
+    }
+
     private function get_api_key(): string {
-        return trim(Options::get('anthropic_api_key', ''));
+        return trim((string) Options::get('anthropic_api_key', ''));
     }
 
     private function get_model(): string {
         return Options::get('anthropic_model', 'claude-3-5-haiku-20241022');
+    }
+
+    private function get_messages_endpoint(string $base_url = ''): string {
+        $base = $this->resolve_base_url($base_url, $this->get_base_url());
+        if (preg_match('#/messages/?$#i', $base)) {
+            return rtrim($base, '/');
+        }
+        return $base . '/messages';
+    }
+
+    private function get_models_endpoint(string $base_url = ''): string {
+        $base = $this->resolve_base_url($base_url, $this->get_base_url());
+        $base = preg_replace('#/messages/?$#i', '', $base);
+        $base = rtrim($base, '/');
+        if (preg_match('#/models$#i', $base)) {
+            return $base;
+        }
+        return $base . '/models';
     }
 
     public function test_connection(string $api_key = '', string $base_url = '', string $model = ''): array {
@@ -44,8 +75,10 @@ class AnthropicProvider implements ProviderInterface {
         $chosen_model = !empty($model) ? trim($model) : $this->get_model();
 
         try {
-            $options = ['max_tokens' => 10, 'model' => $chosen_model];
-            if (!empty($key)) $options['api_key'] = $key;
+            $options = ['max_tokens' => 10, 'model' => $chosen_model, 'api_key' => $key];
+            if (!empty($base_url)) {
+                $options['base_url'] = $base_url;
+            }
 
             $this->generate_text('Respond with one word: Connected.', $options);
             return [
@@ -63,7 +96,7 @@ class AnthropicProvider implements ProviderInterface {
             return ['success' => false, 'message' => __('Please enter an Anthropic API Key to fetch models.', 'seo-world')];
         }
 
-        $endpoint = 'https://api.anthropic.com/v1/models';
+        $endpoint = $this->get_models_endpoint($base_url);
         $timeout = (int) apply_filters('seo_world_http_timeout', 40);
         $response = wp_remote_get($endpoint, [
             'timeout' => $timeout,
@@ -102,7 +135,10 @@ class AnthropicProvider implements ProviderInterface {
     public function generate_text(string $prompt, array $options = []): array {
         $api_key = !empty($options['api_key']) ? trim($options['api_key']) : $this->get_api_key();
         if (empty($api_key)) {
-            throw new \Exception(__('Anthropic API key is missing. Please configure it in SEO World AI settings.', 'seo-world'));
+            throw new AiProviderException(
+                __('Anthropic API key is missing. Please configure it in SEO World AI settings.', 'seo-world'),
+                AiProviderException::CODE_CONFIG
+            );
         }
 
         $model = !empty($options['model']) ? $options['model'] : $this->get_model();
@@ -120,8 +156,10 @@ class AnthropicProvider implements ProviderInterface {
             ]
         ];
 
+        $endpoint = $this->get_messages_endpoint(isset($options['base_url']) ? (string) $options['base_url'] : '');
+
         $timeout = (int) apply_filters('seo_world_http_timeout', 40);
-        $response = wp_remote_post(self::API_URL, [
+        $response = wp_remote_post($endpoint, [
             'timeout'     => $timeout,
             'headers'     => [
                 'x-api-key'         => $api_key,
@@ -132,7 +170,7 @@ class AnthropicProvider implements ProviderInterface {
         ]);
 
         if (is_wp_error($response)) {
-            throw new \Exception(sprintf(__('AI Request Error: %s', 'seo-world'), $response->get_error_message()));
+            throw AiProviderException::from_wp_error($response);
         }
 
         $status = wp_remote_retrieve_response_code($response);
@@ -140,8 +178,15 @@ class AnthropicProvider implements ProviderInterface {
         $data = json_decode($raw_body, true);
 
         if ($status !== 200) {
-            $error_msg = isset($data['error']['message']) ? $data['error']['message'] : __('Anthropic API error occurred (Status ' . $status . ')', 'seo-world');
-            throw new \Exception($error_msg);
+            $error_msg = (is_array($data) && isset($data['error']['message'])) ? $data['error']['message'] : '';
+            throw AiProviderException::from_http((int) $status, $error_msg, 'Anthropic');
+        }
+
+        if (!is_array($data)) {
+            throw new AiProviderException(
+                __('Invalid JSON response received from Anthropic.', 'seo-world'),
+                AiProviderException::CODE_INVALID_RESPONSE
+            );
         }
 
         $content = '';
@@ -157,7 +202,8 @@ class AnthropicProvider implements ProviderInterface {
         $prompt_tokens = isset($data['usage']['input_tokens']) ? (int)$data['usage']['input_tokens'] : 0;
         $completion_tokens = isset($data['usage']['output_tokens']) ? (int)$data['usage']['output_tokens'] : 0;
 
-        $cost = ($prompt_tokens * 0.0000008) + ($completion_tokens * 0.000004);
+        $reported_cost = isset($data['usage']['cost']) ? (float) $data['usage']['cost'] : 0.0;
+        $cost = $reported_cost > 0 ? $reported_cost : Pricing::estimate($this->get_id(), $model, $prompt_tokens, $completion_tokens);
 
         return [
             'text'              => $content,
@@ -168,6 +214,7 @@ class AnthropicProvider implements ProviderInterface {
     }
 
     public function generate_json(string $prompt, array $options = []): array {
+        $options['json'] = true;
         if (empty($options['system'])) {
             $options['system'] = 'You are an SEO algorithm that strictly returns valid JSON without markdown code fences.';
         } else {
@@ -175,12 +222,7 @@ class AnthropicProvider implements ProviderInterface {
         }
 
         $result = $this->generate_text($prompt, $options);
-        $clean = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($result['text']));
-        $decoded = json_decode($clean, true);
-
-        if ($decoded === null) {
-            throw new \Exception(__('AI returned invalid JSON response.', 'seo-world') . ' Output: ' . substr($result['text'], 0, 150));
-        }
+        $decoded = $this->decode_json_text($result['text'], 'Anthropic');
 
         return [
             'data'              => $decoded,

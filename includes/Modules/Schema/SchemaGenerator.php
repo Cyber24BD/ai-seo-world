@@ -27,8 +27,8 @@ class SchemaGenerator {
             $graph[] = $org;
         }
 
-        // 3. BreadcrumbList Schema
-        if (is_singular() && !is_front_page()) {
+        // 3. BreadcrumbList Schema (singular content and archives)
+        if ((is_singular() && !is_front_page()) || is_category() || is_tag() || is_tax() || is_post_type_archive()) {
             $graph[] = self::get_breadcrumb_schema();
         }
 
@@ -91,7 +91,7 @@ class SchemaGenerator {
         $GLOBALS['post'] = $post;
         setup_postdata($post);
 
-        $graph[] = self::get_breadcrumb_schema();
+        $graph[] = self::get_breadcrumb_schema($post);
         $graph   = array_merge($graph, self::get_singular_schema($post));
 
         $GLOBALS['post'] = $previous;
@@ -308,71 +308,136 @@ class SchemaGenerator {
     }
 
     /**
-     * BreadcrumbList schema built from the real taxonomy hierarchy.
+     * Shared breadcrumb trail used by both the JSON-LD BreadcrumbList and the
+     * visible breadcrumb renderer.
+     *
+     * @param \WP_Post|null $post Explicit post (preview/bulk); otherwise resolved from the main query.
+     * @return array<int, array{name:string,url:string}>
      */
-    private static function get_breadcrumb_schema(): array {
-        global $post;
+    public static function get_breadcrumb_items($post = null): array {
+        $items = [];
+        $home_label = trim((string) Options::get('breadcrumbs_home_label', 'Home'));
+        if ($home_label === '') {
+            $home_label = __('Home', 'seo-world');
+        }
+        $items[] = ['name' => $home_label, 'url' => home_url('/')];
 
-        if (!$post instanceof \WP_Post) {
-            return [
-                '@type'           => 'BreadcrumbList',
-                '@id'             => home_url('/#breadcrumb'),
-                'itemListElement' => [['@type' => 'ListItem', 'position' => 1, 'name' => __('Home', 'seo-world'), 'item' => home_url('/')]],
-            ];
+        if ($post instanceof \WP_Post) {
+            $resolved_post = $post;
+        } else {
+            $resolved_post = null;
+            if (!is_front_page() && is_singular()) {
+                $queried = get_queried_object();
+                if ($queried instanceof \WP_Post) {
+                    $resolved_post = $queried;
+                } else {
+                    global $post;
+                    if ($post instanceof \WP_Post) {
+                        $resolved_post = $post;
+                    }
+                }
+            }
         }
 
-        $items = [];
+        if ($resolved_post instanceof \WP_Post) {
+            $primary = self::get_primary_taxonomy($resolved_post);
 
-        $items[] = [
-            '@type'    => 'ListItem',
-            'position' => 1,
-            'name'     => __('Home', 'seo-world'),
-            'item'     => home_url('/'),
-        ];
-
-        $pos     = 2;
-        $primary = self::get_primary_taxonomy($post);
-
-        if ($primary) {
-            $ancestors = array_reverse(get_ancestors($primary->term_id, $primary->taxonomy, 'taxonomy'));
-            foreach ($ancestors as $ancestor_id) {
-                $ancestor = get_term($ancestor_id, $primary->taxonomy);
-                if ($ancestor && !is_wp_error($ancestor)) {
-                    $ancestor_link = get_term_link($ancestor);
-                    if (is_wp_error($ancestor_link)) {
-                        continue;
+            if ($primary) {
+                $ancestors = array_reverse(get_ancestors($primary->term_id, $primary->taxonomy, 'taxonomy'));
+                foreach ($ancestors as $ancestor_id) {
+                    $ancestor = get_term($ancestor_id, $primary->taxonomy);
+                    if ($ancestor && !is_wp_error($ancestor)) {
+                        $ancestor_link = get_term_link($ancestor);
+                        if (!is_wp_error($ancestor_link)) {
+                            $items[] = ['name' => $ancestor->name, 'url' => $ancestor_link];
+                        }
                     }
-                    $items[] = [
-                        '@type'    => 'ListItem',
-                        'position' => $pos++,
-                        'name'     => $ancestor->name,
-                        'item'     => $ancestor_link,
-                    ];
+                }
+
+                $primary_link = get_term_link($primary);
+                if (!is_wp_error($primary_link)) {
+                    $items[] = ['name' => $primary->name, 'url' => $primary_link];
                 }
             }
 
-            $primary_link = get_term_link($primary);
-            if (!is_wp_error($primary_link)) {
-                $items[] = [
-                    '@type'    => 'ListItem',
-                    'position' => $pos++,
-                    'name'     => $primary->name,
-                    'item'     => $primary_link,
-                ];
+            $items[] = [
+                'name' => wp_strip_all_tags(get_the_title($resolved_post->ID)),
+                'url'  => get_permalink($resolved_post->ID),
+            ];
+            return $items;
+        }
+
+        if (is_front_page()) {
+            return $items;
+        }
+
+        if (is_category() || is_tag() || is_tax()) {
+            $term = get_queried_object();
+            if ($term instanceof \WP_Term) {
+                $ancestors = array_reverse(get_ancestors($term->term_id, $term->taxonomy, 'taxonomy'));
+                foreach ($ancestors as $ancestor_id) {
+                    $ancestor = get_term($ancestor_id, $term->taxonomy);
+                    if ($ancestor && !is_wp_error($ancestor)) {
+                        $ancestor_link = get_term_link($ancestor);
+                        if (!is_wp_error($ancestor_link)) {
+                            $items[] = ['name' => $ancestor->name, 'url' => $ancestor_link];
+                        }
+                    }
+                }
+                $term_link = get_term_link($term);
+                if (!is_wp_error($term_link)) {
+                    $items[] = ['name' => $term->name, 'url' => $term_link];
+                }
+            }
+            return $items;
+        }
+
+        if (is_post_type_archive()) {
+            $post_type = get_query_var('post_type');
+            if (is_array($post_type)) {
+                $post_type = reset($post_type);
+            }
+            if ($post_type) {
+                $link = get_post_type_archive_link($post_type);
+                if ($link && !is_wp_error($link)) {
+                    $items[] = ['name' => post_type_archive_title('', false), 'url' => $link];
+                }
             }
         }
 
-        $items[] = [
-            '@type'    => 'ListItem',
-            'position' => $pos,
-            'name'     => get_the_title($post->ID),
-            'item'     => get_permalink($post->ID),
-        ];
+        return $items;
+    }
+
+    /**
+     * BreadcrumbList schema built from the shared breadcrumb trail.
+     *
+     * @param \WP_Post|null $post
+     */
+    private static function get_breadcrumb_schema($post = null): array {
+        $items = self::get_breadcrumb_items($post);
+
+        if (empty($items)) {
+            $items = [['name' => __('Home', 'seo-world'), 'url' => home_url('/')]];
+        }
+
+        $list = [];
+        $pos  = 1;
+        foreach ($items as $item) {
+            $list[] = [
+                '@type'    => 'ListItem',
+                'position' => $pos++,
+                'name'     => wp_strip_all_tags((string) $item['name']),
+                'item'     => $item['url'],
+            ];
+        }
+
+        $last   = end($items);
+        $id_url = !empty($last['url']) ? $last['url'] : home_url('/');
 
         return [
             '@type'           => 'BreadcrumbList',
-            '@id'             => get_permalink($post->ID) . '#breadcrumb',
-            'itemListElement' => $items,
+            '@id'             => $id_url . '#breadcrumb',
+            'itemListElement' => $list,
         ];
     }
 

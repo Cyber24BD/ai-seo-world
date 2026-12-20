@@ -221,4 +221,32 @@ Output strictly valid JSON:
 }
 PROMPT;
     }
+
+    /**
+     * Prompt for generating a descriptive image alt text attribute.
+     */
+    public static function image_alt_text(string $title, string $context = '', string $keyword = '', int $max_length = 125, string $language = 'en'): string {
+        $context = trim($context);
+        if ($context === '') {
+            $context = 'No additional context available.';
+        }
+        return <<<PROMPT
+You are an accessibility and SEO specialist. Write a concise, descriptive alt text for an image used on a website.
+Language: {$language}
+Image title / filename: "{$title}"
+Related page keyword: "{$keyword}"
+Page / image context:
+"{$context}"
+
+Requirements:
+1. Describe what the image shows clearly and specifically for screen readers.
+2. Keep it at or under {$max_length} characters.
+3. Do not start with "image of", "picture of" or "photo of" unless the medium matters.
+4. Include the keyword naturally only when it accurately describes the image; never keyword-stuff.
+5. Return strictly valid JSON:
+{
+  "alt_text": "Descriptive alt text here"
+}
+PROMPT;
+    }
 }

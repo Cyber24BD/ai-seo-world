@@ -1,6 +1,6 @@
 # SEO World AI — Release Hardening Progress
 
-**Version:** 1.3.0 → **1.4.0**
+**Version:** 1.4.0 → **1.7.0** (Phases 2–4: AI engine, bulk/breadcrumbs/alt-text, encryption & WP-CLI)
 **Status:** 🟢 Release-ready — hardened and runtime-verified on WordPress 7.2 (PHP 7.4.33 and 8.3.37)
 **Last updated:** 2026-12-20
 
@@ -9,6 +9,27 @@
 ## Verdict
 
 The plugin was **feature-complete** (10 modules, 31 REST routes, 9 admin screens, 5 AI providers, ~11k lines PHP) but **not release-ready**. All defects found in the audit are fixed, and the plugin has now been exercised at runtime against a real WordPress core (PHP-in-WASM via WordPress Playground CLI): activation, schema, cron, REST permissions, redirects, sitemaps, admin rendering, deactivation and uninstall all pass with zero PHP warnings. Runtime testing also uncovered and fixed a sitemap rewrite-flush defect (R1 below).
+
+---
+
+## 1.7.0 — Phases 2–4
+
+| Phase | Summary | Key files | Status |
+|---|---|---|---|
+| 2 | AI engine refactor: `AiProviderException`, shared `ProviderHelpers`, per-model `Pricing`, unified `AiManager` retry/failover/cache pipeline, grouped `TokenTracker` summary + retention/row pruning, bounded `LinkAnalyzer` pool | `AI/*`, `AI/Providers/*`, `Core/Options.php`, `Core/Activator.php`, `Modules/InternalLinking/LinkAnalyzer.php` | ✅ Done |
+| 3 | Bulk SEO editor (50-post cap, per-post `edit_post`), shared breadcrumb trail + shortcode/block/CSS, AI image alt text + capped missing-alt audit | `Admin/BulkEditor.php`, `Modules/Schema/Breadcrumbs.php`, `Modules/Media/AltTextManager.php`, `Api/RestController.php`, templates + JS/CSS | ✅ Done |
+| 4 | API keys encrypted at rest (`swenc:v1:`, sodium or OpenSSL AES-256-GCM, HKDF from WP salts), masked settings with blank-keeps-value, server-side credential resolution, WP-CLI command suite | `Core/Crypto.php`, `Core/Options.php`, `Admin/AdminMenu.php`, `Api/RestController.php`, `Cli/CliCommand.php` (new), templates + `admin-dashboard.js` | ✅ Done |
+
+### Verification (1.7.0)
+
+| Check | Command | Result |
+|---|---|---|
+| PHP syntax, all files | `cd tools && npm run lint` | ✓ 78 files, 0 errors |
+| JS syntax | `node --check` on `admin-dashboard.js` + 3 new scripts | ✓ no errors |
+| Translation template | `cd tools && npm run pot` | ✓ 839 strings from 78 files |
+| Phase 2–4 review | Manual diff review + API signature check | ✓ CLI commands match current APIs; secret placeholders valid UTF-8; prune queries match table schemas |
+
+Runtime verification on a live WordPress install was not re-run for 1.7.0; CLI registration is guarded by `defined('WP_CLI') && WP_CLI`.
 
 ---
 
@@ -86,9 +107,9 @@ Defects found during runtime verification and fixed:
 - ~~Runtime test suite on a real WP install~~ ✅ runtime-verified on WP 7.2 (PHP 7.4 + 8.3) via Playground CLI — see above
 - ~~Keyword research / SERP rank tracker~~ ✅ shipped in 1.3.0
 - ~~Bulk editor + redirect CSV import/export~~ ✅ shipped in 1.3.0 (CSV round-trip + bulk enable/disable/delete)
-- Breadcrumb settings UI
-- WP-CLI commands
-- Image alt-text AI
+- ~~Breadcrumb settings UI~~ ✅ shipped in 1.7.0
+- ~~WP-CLI commands~~ ✅ shipped in 1.7.0
+- ~~Image alt-text AI~~ ✅ shipped in 1.7.0
 
 ### 1.3.0 — Update 1 & 2
 
@@ -129,3 +150,4 @@ Defects found during runtime verification and fixed:
 | 2026-12-09 | U2 redirect CSV import/export + bulk actions implemented | static parse check, source review (runtime blocked) |
 | 2026-12-20 | 1.4.0 hardening: H1–H10 (spend guard, uninstall opt-in, timeout, sitemap pagination, options cache, error sanitizing, regex cap, prepared queries, input sanitizing, README flow chart) | static parse check (69 files), SVG XML parse, headless render, byte-level encoding check |
 | 2026-12-20 | Runtime verification via WordPress Playground CLI (suites A–D + HTTP smoke); fixed R1 sitemap rewrite flush (activation/upgrade/toggle/deactivation), R2 option-cache invalidation, R3 `get_home_path()` guard, R4 uninstall LIKE escaping; bumped `Tested up to` to 7.2 | WordPress 7.2 on PHP 8.3.37 and 7.4.33: 4 suites + HTTP smoke all PASS, 0 warnings; lint 69 files / 0 errors; pot 714 strings |
+| 2026-12-20 | 1.7.0 Phases 2–4: AI engine refactor + usage/pricing/pruning, bulk editor + breadcrumbs + alt text, encrypted API keys + WP-CLI; version bump to 1.7.0 | lint 78 files / 0 errors; `node --check` 4 JS files; pot 839 strings; manual review |

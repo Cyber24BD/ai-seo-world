@@ -1,6 +1,6 @@
 # SEO World AI — Next-Gen AI-Native WordPress SEO Suite 🚀
 
-![Version](https://img.shields.io/badge/version-1.4.0-09090b?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.7.0-09090b?style=flat-square)
 ![WordPress](https://img.shields.io/badge/WordPress-5.8%2B-21759b?style=flat-square&logo=wordpress&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4?style=flat-square&logo=php&logoColor=white)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-22c55e?style=flat-square)

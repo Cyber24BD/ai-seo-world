@@ -2,9 +2,9 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: SEO World AI 1.4.0\n"
+"Project-Id-Version: SEO World AI 1.7.0\n"
 "Report-Msgid-Bugs-To: https://seoworld.ai\n"
-"POT-Creation-Date: 2026-12-20 11:26+0000\n"
+"POT-Creation-Date: 2026-12-20 15:28+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -27,11 +27,30 @@ msgstr ""
 msgid "[SYSTEM] Initializing migration worker..."
 msgstr ""
 
+#: includes/Cli/CliCommand.php:173
+msgid "%d attachment(s) missing alt text."
+msgstr ""
+
+#: templates/alt-text.php:32
+msgid "%d image(s) listed (newest first, capped at %d)."
+msgstr ""
+
 #: includes/Modules/ContentAnalysis/Analyzer.php:163
 msgid "%d of %d secondary keywords integrated into content."
 msgstr ""
 
-#: templates/dashboard.php:244
+#: includes/AI/AiProviderException.php:86
+msgid "%sAPI error occurred (Status %d)"
+msgstr ""
+
+#: templates/analytics.php:242
+#: templates/instant-indexing.php:87
+#: templates/settings.php:153
+#: templates/settings.php:307
+msgid "•••••••• (saved — leave blank to keep)"
+msgstr ""
+
+#: templates/dashboard.php:306
 msgid "+ Add Backup"
 msgstr ""
 
@@ -84,6 +103,10 @@ msgstr ""
 msgid "404 Error Log"
 msgstr ""
 
+#: includes/Cli/CliCommand.php:445
+msgid "404 log pruned: %1$d expired, %2$d trimmed."
+msgstr ""
+
 #: templates/redirects.php:229
 msgid "404 Logging Rules"
 msgstr ""
@@ -96,31 +119,41 @@ msgstr ""
 msgid "410 Deleted"
 msgstr ""
 
-#: includes/Api/RestController.php:793
+#: includes/Api/RestController.php:1137
 msgid "A seed keyword is required."
 msgstr ""
 
-#: includes/Api/RestController.php:545
+#: templates/instant-indexing.php:98
+msgid "A service account JSON is saved. Paste a new one to replace it, or leave blank to keep the saved value."
+msgstr ""
+
+#: includes/Api/RestController.php:885
 msgid "A single import is limited to 5,000 rows. Split the file and import it in batches."
 msgstr ""
 
-#: includes/Api/RestController.php:825
+#: includes/Api/RestController.php:1169
 msgid "A valid keyword ID is required."
 msgstr ""
 
-#: includes/Api/RestController.php:735
+#: includes/Api/RestController.php:1075
 msgid "A valid post ID is required."
 msgstr ""
 
 #: templates/analytics.php:411
-#: templates/dashboard.php:148
-#: templates/dashboard.php:278
+#: templates/dashboard.php:210
+#: templates/dashboard.php:340
 #: templates/redirects.php:136
 msgid "Action"
 msgstr ""
 
-#: includes/Admin/Assets.php:70
+#: includes/Admin/Assets.php:162
+#: includes/Admin/Assets.php:54
+#: includes/Admin/Assets.php:96
 msgid "Action failed. Check API key settings."
+msgstr ""
+
+#: templates/alt-text.php:50
+msgid "Actions"
 msgstr ""
 
 #: templates/redirects.php:151
@@ -135,6 +168,10 @@ msgstr ""
 msgid "Active because Backup uses the same provider as Primary. Routes to a different model on the same account with zero credential re-entry."
 msgstr ""
 
+#: includes/Cli/CliCommand.php:64
+msgid "Active modules"
+msgstr ""
+
 #: templates/dashboard.php:80
 msgid "Active Modules"
 msgstr ""
@@ -147,7 +184,7 @@ msgstr ""
 msgid "Active XML Sitemap Index"
 msgstr ""
 
-#: templates/dashboard.php:239
+#: templates/dashboard.php:301
 msgid "Add a backup model to guarantee 99.9% uptime during API rate limits (429) or outages."
 msgstr ""
 
@@ -182,12 +219,24 @@ msgstr ""
 msgid "Advanced Tools"
 msgstr ""
 
+#: includes/Modules/Media/AltTextManager.php:42
+msgid "AI Alt Text"
+msgstr ""
+
 #: includes/Modules/Meta/MetaBox.php:314
 msgid "AI Automated FAQ Schema Generator"
 msgstr ""
 
+#: includes/Cli/CliCommand.php:68
+msgid "AI calls"
+msgstr ""
+
 #: templates/settings.php:402
 msgid "AI Copywriting Tone"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:72
+msgid "AI cost (USD)"
 msgstr ""
 
 #: templates/settings.php:83
@@ -202,7 +251,7 @@ msgstr ""
 msgid "AI Engine Infrastructure (Dual-Slot Architecture)"
 msgstr ""
 
-#: templates/dashboard.php:131
+#: templates/dashboard.php:193
 msgid "AI Engine Infrastructure & Provider Health"
 msgstr ""
 
@@ -235,6 +284,14 @@ msgstr ""
 msgid "AI Keyword Research"
 msgstr ""
 
+#: templates/settings.php:572
+msgid "AI Log Max Rows"
+msgstr ""
+
+#: templates/settings.php:564
+msgid "AI Log Retention (Days)"
+msgstr ""
+
 #: includes/Modules/Meta/MetaBox.php:233
 msgid "AI One-Click Content Auditor & Fixer"
 msgstr ""
@@ -251,11 +308,8 @@ msgstr ""
 msgid "AI Provider \"%s\" is not registered or supported."
 msgstr ""
 
-#: includes/AI/Providers/AnthropicProvider.php:135
-#: includes/AI/Providers/DeepSeekProvider.php:166
-#: includes/AI/Providers/GeminiProvider.php:151
-#: includes/AI/Providers/OpenAiProvider.php:178
-#: includes/AI/Providers/OpenRouterProvider.php:208
+#: includes/AI/AiProviderException.php:60
+#: includes/AI/AiProviderException.php:68
 msgid "AI Request Error: %s"
 msgstr ""
 
@@ -267,11 +321,8 @@ msgstr ""
 msgid "AI Requests per Hour"
 msgstr ""
 
-#: includes/AI/Providers/AnthropicProvider.php:182
-#: includes/AI/Providers/DeepSeekProvider.php:205
-#: includes/AI/Providers/GeminiProvider.php:190
-#: includes/AI/Providers/OpenAiProvider.php:218
-msgid "AI returned invalid JSON response."
+#: templates/settings.php:556
+msgid "AI Response Cache (Seconds)"
 msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:115
@@ -286,8 +337,16 @@ msgstr ""
 msgid "AI Suggestions"
 msgstr ""
 
+#: templates/dashboard.php:131
+msgid "AI Usage & Spend Breakdown"
+msgstr ""
+
 #: includes/Modules/Meta/MetaBox.php:215
 msgid "Algorithmic SEO Diagnostics"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:156
+msgid "All attachments have alt text."
 msgstr ""
 
 #: templates/dashboard.php:82
@@ -296,6 +355,18 @@ msgstr ""
 
 #: templates/migration.php:221
 msgid "All selected metadata, redirects, and verification codes have been imported into SEO World AI."
+msgstr ""
+
+#: templates/alt-text.php:49
+msgid "Alt Text"
+msgstr ""
+
+#: templates/settings.php:651
+msgid "Alt Text Audit Limit"
+msgstr ""
+
+#: templates/settings.php:643
+msgid "Alt Text Max Length"
 msgstr ""
 
 #: includes/Modules/Analytics/AnalyticsModule.php:32
@@ -310,11 +381,11 @@ msgstr ""
 msgid "Analytics & Search Console Connectors"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:106
+#: includes/Admin/AdminMenu.php:124
 msgid "Analytics & Webmaster"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:105
+#: includes/Admin/AdminMenu.php:123
 msgid "Analytics & Webmaster — SEO World AI"
 msgstr ""
 
@@ -326,7 +397,7 @@ msgstr ""
 msgid "Analyze & Fix with AI"
 msgstr ""
 
-#: includes/Admin/Assets.php:69
+#: includes/Admin/Assets.php:95
 msgid "Analyzing content..."
 msgstr ""
 
@@ -335,15 +406,11 @@ msgstr ""
 msgid "Anonymize IP Addresses"
 msgstr ""
 
-#: includes/AI/Providers/AnthropicProvider.php:143
-msgid "Anthropic API error occurred (Status "
-msgstr ""
-
-#: includes/AI/Providers/AnthropicProvider.php:41
+#: includes/AI/Providers/AnthropicProvider.php:72
 msgid "Anthropic API key is missing."
 msgstr ""
 
-#: includes/AI/Providers/AnthropicProvider.php:105
+#: includes/AI/Providers/AnthropicProvider.php:139
 msgid "Anthropic API key is missing. Please configure it in SEO World AI settings."
 msgstr ""
 
@@ -372,7 +439,7 @@ msgstr ""
 msgid "Application Category"
 msgstr ""
 
-#: includes/Admin/Assets.php:104
+#: includes/Admin/Assets.php:137
 msgid "Are you sure you want to clear all 404 logs?"
 msgstr ""
 
@@ -382,6 +449,17 @@ msgstr ""
 
 #: includes/Modules/Schema/SchemaTypes.php:28
 msgid "Article (Default)"
+msgstr ""
+
+#: includes/Modules/Media/AltTextManager.php:177
+#: templates/alt-text.php:48
+msgid "Attachment"
+msgstr ""
+
+#: includes/Api/RestController.php:590
+#: includes/Api/RestController.php:618
+#: includes/Modules/Media/AltTextManager.php:93
+msgid "Attachment not found."
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:81
@@ -400,7 +478,7 @@ msgstr ""
 msgid "Automated frontend tracking code injection."
 msgstr ""
 
-#: templates/dashboard.php:302
+#: templates/dashboard.php:364
 msgid "Automated Pings On"
 msgstr ""
 
@@ -418,6 +496,10 @@ msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:46
 msgid "Availability"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:77
+msgid "available"
 msgstr ""
 
 #: templates/settings.php:342
@@ -444,6 +526,10 @@ msgstr ""
 msgid "Back-order"
 msgstr ""
 
+#: includes/Cli/CliCommand.php:60
+msgid "Backup AI"
+msgstr ""
+
 #: templates/settings.php:304
 msgid "Backup API Key"
 msgstr ""
@@ -456,7 +542,7 @@ msgstr ""
 msgid "Backup Connection"
 msgstr ""
 
-#: templates/dashboard.php:234
+#: templates/dashboard.php:296
 msgid "Backup Failover Engine"
 msgstr ""
 
@@ -521,13 +607,33 @@ msgstr ""
 msgid "Blog Posting"
 msgstr ""
 
-#: includes/AI/AiManager.php:219
-#: includes/AI/AiManager.php:316
+#: includes/AI/AiManager.php:235
 msgid "Both Primary AI Engine (%s) and Backup Failover (%s) failed. Primary error: %s | Backup error: %s"
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:39
 msgid "Brand"
+msgstr ""
+
+#: includes/Modules/Schema/Breadcrumbs.php:71
+msgid "Breadcrumb"
+msgstr ""
+
+#: templates/settings.php:600
+msgid "Breadcrumbs & Image Alt Text"
+msgstr ""
+
+#: templates/settings.php:614
+msgid "Breadcrumbs reuse the same taxonomy trail as the BreadcrumbList schema."
+msgstr ""
+
+#: includes/Admin/AdminMenu.php:61
+#: templates/bulk-editor.php:15
+msgid "Bulk SEO Editor"
+msgstr ""
+
+#: includes/Admin/AdminMenu.php:60
+msgid "Bulk SEO Editor — SEO World AI"
 msgstr ""
 
 #: templates/redirects.php:314
@@ -536,6 +642,34 @@ msgstr ""
 
 #: includes/Modules/Schema/SchemaTypes.php:271
 msgid "Business & Commerce"
+msgstr ""
+
+#: templates/dashboard.php:145
+msgid "By Action"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:263
+msgid "By action:"
+msgstr ""
+
+#: templates/dashboard.php:144
+msgid "By Model"
+msgstr ""
+
+#: templates/dashboard.php:143
+msgid "By Provider"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:258
+msgid "By provider:"
+msgstr ""
+
+#: templates/dashboard.php:162
+msgid "Calls"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:251
+msgid "Calls: %1$d | Tokens: %2$d | Cost: $%3$s"
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:126
@@ -552,6 +686,10 @@ msgstr ""
 
 #: templates/settings.php:533
 msgid "Caps what the AI engine can spend, and decides what happens to your data on uninstall."
+msgstr ""
+
+#: templates/settings.php:646
+msgid "Characters (20-300). Generated alt text is trimmed to this length."
 msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:258
@@ -579,7 +717,7 @@ msgstr ""
 msgid "Clicks"
 msgstr ""
 
-#: includes/Admin/Assets.php:72
+#: includes/Admin/Assets.php:98
 msgid "Close"
 msgstr ""
 
@@ -595,7 +733,7 @@ msgstr ""
 msgid "Configure AI Keys"
 msgstr ""
 
-#: templates/dashboard.php:145
+#: templates/dashboard.php:207
 msgid "Configured Model"
 msgstr ""
 
@@ -603,11 +741,11 @@ msgstr ""
 msgid "Connect Google Analytics 4 (GA4), live Google Search Console clicks & keyword rankings, Bing Webmaster Tools API, and Microsoft Clarity heatmaps."
 msgstr ""
 
-#: includes/Admin/Assets.php:102
+#: includes/Admin/Assets.php:135
 msgid "Connected Successfully!"
 msgstr ""
 
-#: includes/Admin/Assets.php:103
+#: includes/Admin/Assets.php:136
 msgid "Connection Failed."
 msgstr ""
 
@@ -619,11 +757,11 @@ msgstr ""
 msgid "Connection Test"
 msgstr ""
 
-#: includes/AI/Providers/AnthropicProvider.php:53
-#: includes/AI/Providers/DeepSeekProvider.php:69
-#: includes/AI/Providers/GeminiProvider.php:51
-#: includes/AI/Providers/OpenAiProvider.php:71
-#: includes/AI/Providers/OpenRouterProvider.php:88
+#: includes/AI/Providers/AnthropicProvider.php:86
+#: includes/AI/Providers/DeepSeekProvider.php:71
+#: includes/AI/Providers/GeminiProvider.php:89
+#: includes/AI/Providers/OpenAiProvider.php:73
+#: includes/AI/Providers/OpenRouterProvider.php:89
 msgid "Connection verified & secure! Model \"%s\" responded successfully."
 msgstr ""
 
@@ -661,7 +799,11 @@ msgstr ""
 msgid "Core SEO"
 msgstr ""
 
-#: includes/Api/RestController.php:483
+#: templates/dashboard.php:164
+msgid "Cost"
+msgstr ""
+
+#: includes/Api/RestController.php:823
 msgid "Could not create the CSV export."
 msgstr ""
 
@@ -738,7 +880,7 @@ msgstr ""
 msgid "Dashboard — SEO World AI"
 msgstr ""
 
-#: templates/settings.php:556
+#: templates/settings.php:580
 msgid "Data on Uninstall"
 msgstr ""
 
@@ -759,15 +901,11 @@ msgstr ""
 msgid "Deactivate Legacy Plugin"
 msgstr ""
 
-#: includes/AI/Providers/DeepSeekProvider.php:174
-msgid "DeepSeek API error occurred (Status "
-msgstr ""
-
-#: includes/AI/Providers/DeepSeekProvider.php:56
+#: includes/AI/Providers/DeepSeekProvider.php:57
 msgid "DeepSeek API key is missing."
 msgstr ""
 
-#: includes/AI/Providers/DeepSeekProvider.php:129
+#: includes/AI/Providers/DeepSeekProvider.php:128
 msgid "DeepSeek API key is missing. Please configure it in SEO World AI settings."
 msgstr ""
 
@@ -802,7 +940,11 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: templates/settings.php:560
+#: templates/settings.php:567
+msgid "Delete AI usage records older than this many days (pruned daily). Set to 0 to keep records until the row cap is reached."
+msgstr ""
+
+#: templates/settings.php:584
 msgid "Delete all plugin data when this plugin is uninstalled"
 msgstr ""
 
@@ -810,8 +952,17 @@ msgstr ""
 msgid "Demonstration Mode"
 msgstr ""
 
+#: includes/Modules/Media/AltTextManager.php:35
+#: templates/alt-text.php:78
+msgid "Describe the image..."
+msgstr ""
+
 #: includes/Modules/Schema/SchemaFields.php:37
 msgid "Description"
+msgstr ""
+
+#: templates/bulk-editor.php:48
+msgid "Descriptions Only"
 msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:162
@@ -851,7 +1002,11 @@ msgstr ""
 msgid "Disable"
 msgstr ""
 
-#: templates/dashboard.php:382
+#: includes/Cli/CliCommand.php:48
+msgid "disabled"
+msgstr ""
+
+#: templates/dashboard.php:444
 #: templates/redirects.php:151
 #: templates/settings.php:268
 msgid "Disabled"
@@ -894,7 +1049,7 @@ msgstr ""
 msgid "Duration (ISO 8601)"
 msgstr ""
 
-#: templates/dashboard.php:287
+#: templates/dashboard.php:349
 msgid "Dynamic & Active"
 msgstr ""
 
@@ -926,6 +1081,10 @@ msgstr ""
 msgid "e.g. wordpress seo plugin"
 msgstr ""
 
+#: templates/bulk-editor.php:16
+msgid "Edit SEO titles, meta descriptions and focus keywords for up to 50 posts per page, or generate them in bulk with AI."
+msgstr ""
+
 #: includes/Modules/Tools/ToolsModule.php:20
 msgid "Edit virtual robots.txt, manage .htaccess directives, and perform site-wide SEO audits."
 msgstr ""
@@ -950,7 +1109,11 @@ msgstr ""
 msgid "Enable 404 Logging"
 msgstr ""
 
-#: templates/dashboard.php:382
+#: templates/settings.php:612
+msgid "Enable the [seo_world_breadcrumbs] shortcode and SEO World Breadcrumbs block"
+msgstr ""
+
+#: templates/dashboard.php:444
 #: templates/settings.php:268
 msgid "Enabled"
 msgstr ""
@@ -959,11 +1122,11 @@ msgstr ""
 msgid "End Date & Time"
 msgstr ""
 
-#: templates/dashboard.php:276
+#: templates/dashboard.php:338
 msgid "Endpoint Location"
 msgstr ""
 
-#: includes/AI/Providers/OpenAiProvider.php:107
+#: includes/AI/Providers/OpenAiProvider.php:105
 msgid "Endpoint returned HTTP %d"
 msgstr ""
 
@@ -971,7 +1134,7 @@ msgstr ""
 msgid "Engaging & Conversational"
 msgstr ""
 
-#: templates/dashboard.php:144
+#: templates/dashboard.php:206
 msgid "Engine Slot / Provider"
 msgstr ""
 
@@ -1015,6 +1178,10 @@ msgstr ""
 msgid "Event Status"
 msgstr ""
 
+#: templates/alt-text.php:58
+msgid "Every image has alt text. Nice work!"
+msgstr ""
+
 #: templates/analytics.php:205
 msgid "Exclude Administrators & Editors"
 msgstr ""
@@ -1039,8 +1206,12 @@ msgstr ""
 msgid "Extract user search questions from your content and output Google-valid FAQPage JSON-LD schema."
 msgstr ""
 
-#: includes/AI/Providers/OpenRouterProvider.php:253
-msgid "Failed to decode JSON response from OpenRouter."
+#: includes/Admin/Assets.php:157
+msgid "Failed"
+msgstr ""
+
+#: includes/AI/Providers/ProviderHelpers.php:84
+msgid "Failed to decode JSON response from %s."
 msgstr ""
 
 #: includes/Modules/Analytics/SearchConsoleClient.php:276
@@ -1061,8 +1232,21 @@ msgstr ""
 msgid "Fetch Models"
 msgstr ""
 
+#: templates/bulk-editor.php:45
+msgid "Fields to generate"
+msgstr ""
+
+#: templates/alt-text.php:15
+msgid "Find images missing alt text and generate accessible, descriptive alt text with AI."
+msgstr ""
+
 #: templates/redirects.php:193
 msgid "Fix"
+msgstr ""
+
+#: includes/Admin/BulkEditor.php:39
+#: templates/bulk-editor.php:66
+msgid "Focus Keyword"
 msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:220
@@ -1086,23 +1270,23 @@ msgstr ""
 msgid "Found"
 msgstr ""
 
-#: includes/AI/Providers/GeminiProvider.php:97
+#: includes/AI/Providers/GeminiProvider.php:136
 msgid "Found %d Gemini models supporting content generation."
 msgstr ""
 
-#: includes/AI/Providers/OpenAiProvider.php:134
+#: includes/AI/Providers/OpenAiProvider.php:132
 msgid "Found %d models available from endpoint."
 msgstr ""
 
-#: includes/AI/Providers/AnthropicProvider.php:98
+#: includes/AI/Providers/AnthropicProvider.php:131
 msgid "Found %d models for Anthropic."
 msgstr ""
 
-#: includes/AI/Providers/DeepSeekProvider.php:122
+#: includes/AI/Providers/DeepSeekProvider.php:120
 msgid "Found %d models for DeepSeek."
 msgstr ""
 
-#: includes/AI/Providers/OpenRouterProvider.php:162
+#: includes/AI/Providers/OpenRouterProvider.php:159
 msgid "Found %d models from OpenRouter catalog."
 msgstr ""
 
@@ -1118,7 +1302,7 @@ msgstr ""
 msgid "Full control over SEO titles, meta descriptions, robots meta tags, OpenGraph and Twitter cards with real-time Google SERP preview."
 msgstr ""
 
-#: templates/dashboard.php:346
+#: templates/dashboard.php:408
 msgid "Full Modules Grid"
 msgstr ""
 
@@ -1130,11 +1314,7 @@ msgstr ""
 msgid "GA4 Measurement ID"
 msgstr ""
 
-#: includes/AI/Providers/GeminiProvider.php:159
-msgid "Gemini API error occurred (Status "
-msgstr ""
-
-#: includes/AI/Providers/GeminiProvider.php:76
+#: includes/AI/Providers/GeminiProvider.php:115
 msgid "Gemini API returned HTTP %d"
 msgstr ""
 
@@ -1146,12 +1326,50 @@ msgstr ""
 msgid "General Search & Snippet Defaults"
 msgstr ""
 
+#: includes/Modules/Media/AltTextManager.php:45
+msgid "Generate a descriptive alt text with AI, or edit and save it here."
+msgstr ""
+
 #: includes/Modules/Meta/MetaBox.php:318
 msgid "Generate AI FAQs & Schema"
 msgstr ""
 
-#: includes/Admin/Assets.php:68
+#: includes/Modules/Media/AltTextManager.php:36
+#: templates/alt-text.php:81
+#: templates/bulk-editor.php:51
+msgid "Generate with AI"
+msgstr ""
+
+#: includes/Admin/Assets.php:160
+msgid "Generated"
+msgstr ""
+
+#: includes/Admin/Assets.php:161
+msgid "Generated %1$d, failed %2$d."
+msgstr ""
+
+#: includes/Admin/Assets.php:51
+msgid "Generated and saved."
+msgstr ""
+
+#: templates/instant-indexing.php:87
+msgid "Generated automatically on activation"
+msgstr ""
+
+#: includes/Admin/Assets.php:94
 msgid "Generating with AI..."
+msgstr ""
+
+#: includes/Admin/Assets.php:159
+msgid "Generating with AI... This can take a few moments."
+msgstr ""
+
+#: includes/Admin/Assets.php:50
+msgid "Generating..."
+msgstr ""
+
+#: includes/Api/RestController.php:537
+msgid "Generation failed."
 msgstr ""
 
 #: templates/analytics.php:122
@@ -1175,11 +1393,11 @@ msgstr ""
 msgid "Google Gemini"
 msgstr ""
 
-#: includes/AI/Providers/GeminiProvider.php:39
+#: includes/AI/Providers/GeminiProvider.php:75
 msgid "Google Gemini API key is missing."
 msgstr ""
 
-#: includes/AI/Providers/GeminiProvider.php:104
+#: includes/AI/Providers/GeminiProvider.php:144
 msgid "Google Gemini API key is missing. Please configure it in SEO World AI settings."
 msgstr ""
 
@@ -1256,7 +1474,7 @@ msgstr ""
 msgid "Google, Bing, Yandex, Baidu Verification Keys"
 msgstr ""
 
-#: includes/Admin/Assets.php:73
+#: includes/Admin/Assets.php:99
 #: includes/Modules/Meta/MetaBox.php:93
 msgid "Great SEO"
 msgstr ""
@@ -1274,15 +1492,19 @@ msgstr ""
 msgid "H2 / H3 Subheadings Present"
 msgstr ""
 
+#: templates/settings.php:575
+msgid "Hard cap on stored AI usage records; the oldest rows are removed first. Set to 0 for no row cap."
+msgstr ""
+
 #: includes/Modules/Schema/SchemaFields.php:35
 msgid "Headline"
 msgstr ""
 
-#: templates/dashboard.php:147
+#: templates/dashboard.php:209
 msgid "Health Status"
 msgstr ""
 
-#: templates/dashboard.php:201
+#: templates/dashboard.php:263
 msgid "High-availability backup: catches 429 rate limits & provider outages"
 msgstr ""
 
@@ -1298,9 +1520,13 @@ msgstr ""
 msgid "Hits"
 msgstr ""
 
-#: includes/Modules/Schema/SchemaGenerator.php:320
-#: includes/Modules/Schema/SchemaGenerator.php:329
+#: includes/Modules/Schema/SchemaGenerator.php:321
+#: includes/Modules/Schema/SchemaGenerator.php:420
 msgid "Home"
+msgstr ""
+
+#: templates/settings.php:626
+msgid "Home Label"
 msgstr ""
 
 #: templates/settings.php:446
@@ -1320,8 +1546,22 @@ msgstr ""
 msgid "HTTP Code"
 msgstr ""
 
+#: templates/settings.php:559
+msgid "Identical AI requests are served from cache for this many seconds, avoiding duplicate paid calls. Set to 0 to disable caching."
+msgstr ""
+
 #: includes/Modules/Schema/SchemaTypes.php:180
+#: templates/alt-text.php:47
 msgid "Image"
+msgstr ""
+
+#: includes/Admin/AdminMenu.php:70
+#: templates/alt-text.php:14
+msgid "Image Alt Text"
+msgstr ""
+
+#: includes/Admin/AdminMenu.php:69
+msgid "Image Alt Text — SEO World AI"
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:38
@@ -1374,7 +1614,7 @@ msgstr ""
 msgid "In Stock"
 msgstr ""
 
-#: templates/dashboard.php:235
+#: templates/dashboard.php:297
 msgid "Inactive"
 msgstr ""
 
@@ -1410,7 +1650,7 @@ msgstr ""
 msgid "IndexNow API responded with HTTP status %d."
 msgstr ""
 
-#: templates/dashboard.php:298
+#: templates/dashboard.php:360
 msgid "IndexNow Protocol"
 msgstr ""
 
@@ -1446,11 +1686,11 @@ msgstr ""
 msgid "Instant Indexer"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:79
+#: includes/Admin/AdminMenu.php:97
 msgid "Instant Indexing"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:78
+#: includes/Admin/AdminMenu.php:96
 msgid "Instant Indexing — SEO World AI"
 msgstr ""
 
@@ -1482,7 +1722,7 @@ msgstr ""
 msgid "Internship"
 msgstr ""
 
-#: includes/Api/RestController.php:670
+#: includes/Api/RestController.php:1010
 msgid "Invalid bulk action."
 msgstr ""
 
@@ -1496,6 +1736,30 @@ msgstr ""
 
 #: includes/Modules/Analytics/SearchConsoleClient.php:41
 msgid "Invalid Google Service Account JSON. Showing sample demonstration metrics."
+msgstr ""
+
+#: includes/AI/Providers/ProviderHelpers.php:60
+msgid "Invalid JSON response received from %s."
+msgstr ""
+
+#: includes/AI/Providers/AnthropicProvider.php:187
+msgid "Invalid JSON response received from Anthropic."
+msgstr ""
+
+#: includes/AI/Providers/DeepSeekProvider.php:181
+msgid "Invalid JSON response received from DeepSeek."
+msgstr ""
+
+#: includes/AI/Providers/GeminiProvider.php:207
+msgid "Invalid JSON response received from Gemini."
+msgstr ""
+
+#: includes/AI/Providers/OpenAiProvider.php:193
+msgid "Invalid JSON response received from OpenAI."
+msgstr ""
+
+#: includes/AI/Providers/OpenRouterProvider.php:222
+msgid "Invalid JSON response received from OpenRouter."
 msgstr ""
 
 #: includes/Modules/Migration/MigrationEngine.php:104
@@ -1518,8 +1782,12 @@ msgstr ""
 msgid "JSON-LD Preview"
 msgstr ""
 
-#: templates/dashboard.php:171
-#: templates/dashboard.php:211
+#: includes/Cli/CliCommand.php:76
+msgid "Key encryption"
+msgstr ""
+
+#: templates/dashboard.php:233
+#: templates/dashboard.php:273
 msgid "Key Missing"
 msgstr ""
 
@@ -1533,6 +1801,10 @@ msgstr ""
 
 #: includes/Modules/Analytics/KeywordTracker.php:107
 msgid "Keyword added to the tracker."
+msgstr ""
+
+#: includes/Cli/CliCommand.php:470
+msgid "Keyword refresh failed."
 msgstr ""
 
 #: includes/Modules/Analytics/KeywordTracker.php:80
@@ -1587,7 +1859,7 @@ msgstr ""
 msgid "Live API Connected"
 msgstr ""
 
-#: templates/dashboard.php:132
+#: templates/dashboard.php:194
 msgid "Live operational health status of your primary intelligence engine and failover backup."
 msgstr ""
 
@@ -1603,6 +1875,10 @@ msgstr ""
 msgid "Logged 404 Not Found Errors"
 msgstr ""
 
+#: templates/dashboard.php:132
+msgid "Logged token usage grouped by provider, model and action. Old records are pruned automatically."
+msgstr ""
+
 #: includes/Modules/Schema/SchemaFields.php:68
 msgid "Longitude"
 msgstr ""
@@ -1611,7 +1887,7 @@ msgstr ""
 msgid "Manage 301/302 redirects, preserve link equity, and fix broken URLs detected by the 404 monitor."
 msgstr ""
 
-#: templates/dashboard.php:137
+#: templates/dashboard.php:199
 msgid "Manage AI Engines"
 msgstr ""
 
@@ -1629,6 +1905,15 @@ msgstr ""
 
 #: templates/redirects.php:254
 msgid "Maximum Logged Rows"
+msgstr ""
+
+#: templates/settings.php:654
+msgid "Maximum number of images without alt text listed in the audit (1-500)."
+msgstr ""
+
+#: includes/Admin/BulkEditor.php:38
+#: templates/bulk-editor.php:65
+msgid "Meta Description"
 msgstr ""
 
 #: templates/analytics.php:273
@@ -1659,17 +1944,33 @@ msgstr ""
 msgid "Migration Completed Successfully!"
 msgstr ""
 
+#: includes/Cli/CliCommand.php:374
+msgid "Migration failed."
+msgstr ""
+
+#: includes/Cli/CliCommand.php:404
+msgid "Migration from %1$s complete: %2$d migrated, %3$d skipped (safe mode: %4$s)."
+msgstr ""
+
 #: templates/migration.php:195
 msgid "Migration In Progress..."
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:97
+#: includes/Cli/CliCommand.php:395
+msgid "Migration step failed."
+msgstr ""
+
+#: includes/Admin/AdminMenu.php:115
 #: templates/dashboard.php:52
 msgid "Migration Wizard"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:96
+#: includes/Admin/AdminMenu.php:114
 msgid "Migration Wizard — SEO World AI"
+msgstr ""
+
+#: templates/alt-text.php:28
+msgid "Missing Alt Text"
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:84
@@ -1688,7 +1989,7 @@ msgstr ""
 msgid "Modular architecture. Enable or disable individual SEO engines with zero performance overhead."
 msgstr ""
 
-#: templates/dashboard.php:340
+#: templates/dashboard.php:402
 msgid "Modular SEO Engines"
 msgstr ""
 
@@ -1704,8 +2005,9 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: includes/Admin/Assets.php:74
+#: includes/Admin/Assets.php:100
 #: includes/Modules/Meta/MetaBox.php:93
+#: templates/bulk-editor.php:87
 msgid "Needs Work"
 msgstr ""
 
@@ -1717,16 +2019,28 @@ msgstr ""
 msgid "Next-Gen AI SEO Suite"
 msgstr ""
 
+#: templates/dashboard.php:145
+msgid "No action usage yet."
+msgstr ""
+
 #: templates/redirects.php:141
 msgid "No active redirects configured yet."
 msgstr ""
 
-#: includes/Api/RestController.php:517
+#: includes/Cli/CliCommand.php:269
+msgid "No AI calls logged yet."
+msgstr ""
+
+#: includes/Api/RestController.php:857
 msgid "No CSV data received."
 msgstr ""
 
 #: templates/analytics.php:416
 msgid "No keywords tracked yet. Add one above or import your top Search Console queries."
+msgstr ""
+
+#: templates/dashboard.php:144
+msgid "No model usage yet."
 msgstr ""
 
 #: includes/Modules/Migration/RankMathImporter.php:78
@@ -1735,6 +2049,14 @@ msgstr ""
 
 #: includes/Modules/Migration/YoastImporter.php:84
 msgid "No more posts found with Yoast SEO data."
+msgstr ""
+
+#: templates/bulk-editor.php:75
+msgid "No posts found."
+msgstr ""
+
+#: templates/dashboard.php:143
+msgid "No provider usage yet."
 msgstr ""
 
 #: includes/Modules/Migration/RankMathImporter.php:251
@@ -1753,7 +2075,7 @@ msgstr ""
 msgid "No tracked keywords yet."
 msgstr ""
 
-#: includes/Api/RestController.php:716
+#: includes/Api/RestController.php:1056
 msgid "No URLs specified for indexing."
 msgstr ""
 
@@ -1774,7 +2096,11 @@ msgstr ""
 msgid "None"
 msgstr ""
 
-#: includes/Modules/InternalLinking/LinkAnalyzer.php:40
+#: templates/bulk-editor.php:87
+msgid "Not Analyzed"
+msgstr ""
+
+#: includes/Modules/InternalLinking/LinkAnalyzer.php:50
 msgid "Not enough published posts to suggest internal links."
 msgstr ""
 
@@ -1787,12 +2113,20 @@ msgstr ""
 msgid "Notice: Your .htaccess file is read-only or not writable by the web server."
 msgstr ""
 
+#: includes/Cli/CliCommand.php:408
+msgid "off"
+msgstr ""
+
 #: includes/Modules/Schema/SchemaFields.php:82
 msgid "Offline Event"
 msgstr ""
 
 #: templates/redirects.php:257
 msgid "Oldest entries are deleted once the log grows past this size."
+msgstr ""
+
+#: includes/Cli/CliCommand.php:408
+msgid "on"
 msgstr ""
 
 #: templates/settings.php:518
@@ -1803,7 +2137,7 @@ msgstr ""
 msgid "Online Event"
 msgstr ""
 
-#: templates/dashboard.php:293
+#: templates/dashboard.php:355
 msgid "Open Sitemap"
 msgstr ""
 
@@ -1812,15 +2146,11 @@ msgstr ""
 msgid "OpenAI / Compatible Custom Endpoint"
 msgstr ""
 
-#: includes/AI/Providers/OpenAiProvider.php:186
-msgid "OpenAI API error occurred (Status "
-msgstr ""
-
-#: includes/AI/Providers/OpenAiProvider.php:58
+#: includes/AI/Providers/OpenAiProvider.php:59
 msgid "OpenAI API key is missing."
 msgstr ""
 
-#: includes/AI/Providers/OpenAiProvider.php:141
+#: includes/AI/Providers/OpenAiProvider.php:140
 msgid "OpenAI API key is missing. Please configure it in SEO World AI settings."
 msgstr ""
 
@@ -1836,19 +2166,15 @@ msgstr ""
 msgid "OpenRouter (300+ Models)"
 msgstr ""
 
-#: includes/AI/Providers/OpenRouterProvider.php:216
-msgid "OpenRouter API error occurred (Status "
-msgstr ""
-
 #: includes/AI/Providers/OpenRouterProvider.php:75
 msgid "OpenRouter API key is missing."
 msgstr ""
 
-#: includes/AI/Providers/OpenRouterProvider.php:169
+#: includes/AI/Providers/OpenRouterProvider.php:167
 msgid "OpenRouter API key is missing. Please configure it in SEO World AI settings."
 msgstr ""
 
-#: includes/AI/Providers/OpenRouterProvider.php:126
+#: includes/AI/Providers/OpenRouterProvider.php:123
 msgid "OpenRouter returned HTTP %d"
 msgstr ""
 
@@ -1856,16 +2182,20 @@ msgstr ""
 msgid "Operating System"
 msgstr ""
 
-#: templates/dashboard.php:166
+#: templates/dashboard.php:228
 msgid "Operational"
 msgstr ""
 
-#: templates/dashboard.php:146
+#: templates/dashboard.php:208
 msgid "Operational Role"
 msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:221
 msgid "Optimal Keyword Density (0.8% - 2.5%)"
+msgstr ""
+
+#: templates/bulk-editor.php:87
+msgid "Optimized"
 msgstr ""
 
 #: templates/redirects.php:323
@@ -1918,7 +2248,7 @@ msgid "Part-time"
 msgstr ""
 
 #: templates/instant-indexing.php:99
-msgid "Paste the private JSON key from your Google Cloud Console with Indexing API enabled."
+msgid "Paste the private JSON key from your Google Cloud Console with Indexing API enabled. Stored encrypted; leave blank to keep the saved value."
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:114
@@ -1949,7 +2279,7 @@ msgstr ""
 msgid "Performer / Speaker"
 msgstr ""
 
-#: templates/dashboard.php:308
+#: templates/dashboard.php:370
 msgid "Ping Console"
 msgstr ""
 
@@ -1965,11 +2295,11 @@ msgstr ""
 msgid "Please enter a Bing Webmaster API Key."
 msgstr ""
 
-#: includes/AI/Providers/DeepSeekProvider.php:79
+#: includes/AI/Providers/DeepSeekProvider.php:81
 msgid "Please enter a DeepSeek API Key to fetch models."
 msgstr ""
 
-#: includes/AI/Providers/GeminiProvider.php:61
+#: includes/AI/Providers/GeminiProvider.php:99
 msgid "Please enter a Google AI Studio API Key to fetch models."
 msgstr ""
 
@@ -1977,19 +2307,27 @@ msgstr ""
 msgid "Please enter a keyword."
 msgstr ""
 
-#: includes/AI/Providers/AnthropicProvider.php:63
+#: includes/AI/Providers/AnthropicProvider.php:96
 msgid "Please enter an Anthropic API Key to fetch models."
 msgstr ""
 
-#: includes/AI/Providers/OpenAiProvider.php:81
+#: includes/AI/Providers/OpenAiProvider.php:83
 msgid "Please enter an API Key to fetch models."
 msgstr ""
 
-#: includes/AI/Providers/OpenRouterProvider.php:98
+#: includes/AI/Providers/OpenRouterProvider.php:99
 msgid "Please enter an OpenRouter API Key to fetch models."
 msgstr ""
 
-#: includes/Admin/Assets.php:75
+#: includes/Cli/CliCommand.php:52
+msgid "Plugin version"
+msgstr ""
+
+#: templates/bulk-editor.php:87
+msgid "Poor"
+msgstr ""
+
+#: includes/Admin/Assets.php:101
 #: includes/Modules/Meta/MetaBox.php:93
 msgid "Poor SEO"
 msgstr ""
@@ -2002,12 +2340,29 @@ msgstr ""
 msgid "Positions reflect this site only. A dash means the keyword had no impressions in the recent window. Snapshots refresh daily via WP-Cron and on demand."
 msgstr ""
 
+#: templates/bulk-editor.php:63
+msgid "Post"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:101
+msgid "Post not found: %s"
+msgstr ""
+
+#: includes/Api/RestController.php:417
+#: includes/Api/RestController.php:482
+msgid "Post not found."
+msgstr ""
+
 #: includes/Modules/Schema/SchemaFields.php:65
 msgid "Postal Code"
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:78
 msgid "Postponed"
+msgstr ""
+
+#: templates/bulk-editor.php:29
+msgid "Posts & Pages"
 msgstr ""
 
 #: templates/migration.php:144
@@ -2041,6 +2396,10 @@ msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:45
 msgid "Price Valid Until"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:56
+msgid "Primary AI"
 msgstr ""
 
 #: templates/settings.php:121
@@ -2095,6 +2454,10 @@ msgstr ""
 msgid "Primary search query you want this page to rank #1 on Google."
 msgstr ""
 
+#: includes/Cli/CliCommand.php:389
+msgid "Processed posts; continuing at offset %d..."
+msgstr ""
+
 #: includes/Modules/Schema/SchemaTypes.php:92
 msgid "Product"
 msgstr ""
@@ -2107,11 +2470,11 @@ msgstr ""
 msgid "Professional & Authoritative (Recommended)"
 msgstr ""
 
-#: templates/dashboard.php:275
+#: templates/dashboard.php:337
 msgid "Protocol / Resource"
 msgstr ""
 
-#: templates/dashboard.php:277
+#: templates/dashboard.php:339
 msgid "Protocol Status"
 msgstr ""
 
@@ -2119,9 +2482,17 @@ msgstr ""
 msgid "Provider / Organization"
 msgstr ""
 
-#: includes/Api/RestController.php:385
-#: includes/Api/RestController.php:402
+#: includes/Api/RestController.php:722
+#: includes/Api/RestController.php:742
 msgid "Provider not found."
+msgstr ""
+
+#: includes/Cli/CliCommand.php:429
+msgid "Pruned %d redirect(s)."
+msgstr ""
+
+#: includes/Cli/CliCommand.php:293
+msgid "Pruned: AI logs %1$d expired / %2$d trimmed, 404 logs %3$d expired / %4$d trimmed, redirects %5$d, keyword history trimmed to retention."
 msgstr ""
 
 #: includes/Modules/Schema/SchemaTypes.php:70
@@ -2144,12 +2515,16 @@ msgstr ""
 msgid "Real-time Algorithmic & AI Engine"
 msgstr ""
 
-#: templates/dashboard.php:161
+#: templates/dashboard.php:223
 msgid "Real-time meta generation, content scoring & schema synthesis"
 msgstr ""
 
-#: templates/dashboard.php:263
+#: templates/dashboard.php:325
 msgid "Real-time protocol endpoints for Google, Bing, and IndexNow."
+msgstr ""
+
+#: includes/Cli/CliCommand.php:273
+msgid "Recent calls (last %d):"
 msgstr ""
 
 #: includes/Modules/Schema/SchemaTypes.php:168
@@ -2168,11 +2543,11 @@ msgstr ""
 msgid "Redirect"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:70
+#: includes/Admin/AdminMenu.php:88
 msgid "Redirections & 404"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:69
+#: includes/Admin/AdminMenu.php:87
 msgid "Redirections & 404 — SEO World AI"
 msgstr ""
 
@@ -2203,8 +2578,12 @@ msgstr ""
 msgid "Refresh Rankings"
 msgstr ""
 
-#: templates/settings.php:562
+#: templates/settings.php:586
 msgid "Removes the redirects, 404 log, AI usage log, keyword tracker tables and every SEO meta field. Leave unchecked to keep your data."
+msgstr ""
+
+#: templates/settings.php:637
+msgid "Render breadcrumbs on the front page when the shortcode or block is used"
 msgstr ""
 
 #: includes/Modules/Schema/SchemaTypes.php:58
@@ -2239,7 +2618,7 @@ msgstr ""
 msgid "Robots.txt Directive Editor"
 msgstr ""
 
-#: templates/dashboard.php:313
+#: templates/dashboard.php:375
 msgid "Robots.txt Engine"
 msgstr ""
 
@@ -2247,15 +2626,15 @@ msgstr ""
 msgid "Root Endpoint"
 msgstr ""
 
-#: includes/Api/RestController.php:619
+#: includes/Api/RestController.php:959
 msgid "Row %d: could not update the existing redirect."
 msgstr ""
 
-#: includes/Api/RestController.php:640
+#: includes/Api/RestController.php:980
 msgid "Row %d: database insert failed."
 msgstr ""
 
-#: includes/Api/RestController.php:565
+#: includes/Api/RestController.php:905
 msgid "Row %d: source and target are required."
 msgstr ""
 
@@ -2272,12 +2651,20 @@ msgstr ""
 msgid "Salary Period"
 msgstr ""
 
+#: templates/alt-text.php:82
+msgid "Save"
+msgstr ""
+
 #: templates/redirects.php:273
 msgid "Save 404 Rules"
 msgstr ""
 
-#: templates/settings.php:571
+#: templates/settings.php:663
 msgid "Save All Settings"
+msgstr ""
+
+#: includes/Modules/Media/AltTextManager.php:37
+msgid "Save Alt Text"
 msgstr ""
 
 #: templates/analytics.php:310
@@ -2288,12 +2675,33 @@ msgstr ""
 msgid "Save Indexing Credentials"
 msgstr ""
 
+#: templates/bulk-editor.php:43
+msgid "Save Selected"
+msgstr ""
+
 #: templates/sitemaps.php:120
 msgid "Save Sitemap Settings"
 msgstr ""
 
 #: templates/tools.php:96
 msgid "Save Tools Configuration"
+msgstr ""
+
+#: includes/Admin/Assets.php:156
+msgid "Saved"
+msgstr ""
+
+#: includes/Admin/Assets.php:158
+msgid "Saved %1$d, failed %2$d."
+msgstr ""
+
+#: includes/Admin/Assets.php:53
+msgid "Saved."
+msgstr ""
+
+#: includes/Admin/Assets.php:155
+#: includes/Admin/Assets.php:52
+msgid "Saving..."
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:76
@@ -2308,8 +2716,20 @@ msgstr ""
 msgid "Scholarly Article"
 msgstr ""
 
+#: templates/bulk-editor.php:67
+msgid "Score"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:117
+msgid "Score: %1$d/100 | Words: %2$d | Intent: %3$s"
+msgstr ""
+
 #: templates/migration.php:18
 msgid "Seamlessly transfer metadata, focus keywords, 301 redirects, and webmaster verification from Yoast SEO or Rank Math."
+msgstr ""
+
+#: templates/bulk-editor.php:38
+msgid "Search"
 msgstr ""
 
 #: templates/settings.php:187
@@ -2324,7 +2744,7 @@ msgstr ""
 msgid "Search Console returned no queries to import."
 msgstr ""
 
-#: templates/dashboard.php:262
+#: templates/dashboard.php:324
 msgid "Search Engine Crawling & Sitemaps Status"
 msgstr ""
 
@@ -2338,6 +2758,10 @@ msgstr ""
 
 #: includes/Modules/Meta/MetaBox.php:133
 msgid "Search Intent:"
+msgstr ""
+
+#: templates/bulk-editor.php:37
+msgid "Search posts..."
 msgstr ""
 
 #: includes/Modules/ContentAnalysis/Analyzer.php:258
@@ -2368,11 +2792,25 @@ msgstr ""
 msgid "Seed Keyword"
 msgstr ""
 
+#: templates/bulk-editor.php:91
+msgid "Select %s"
+msgstr ""
+
 #: templates/redirects.php:107
 msgid "Select All"
 msgstr ""
 
-#: includes/Api/RestController.php:674
+#: templates/bulk-editor.php:62
+msgid "Select all posts"
+msgstr ""
+
+#: includes/Admin/Assets.php:154
+#: includes/Api/RestController.php:398
+#: includes/Api/RestController.php:461
+msgid "Select at least one post."
+msgstr ""
+
+#: includes/Api/RestController.php:1014
 msgid "Select at least one redirect."
 msgstr ""
 
@@ -2412,8 +2850,14 @@ msgstr ""
 msgid "SEO Modules Manager"
 msgstr ""
 
+#: includes/Admin/BulkEditor.php:42
 #: includes/Modules/ContentAnalysis/ContentAnalysisModule.php:69
 msgid "SEO Score"
+msgstr ""
+
+#: includes/Admin/BulkEditor.php:37
+#: templates/bulk-editor.php:64
+msgid "SEO Title"
 msgstr ""
 
 #: templates/migration.php:89
@@ -2436,6 +2880,10 @@ msgstr ""
 msgid "SEO World AI Score"
 msgstr ""
 
+#: templates/settings.php:619
+msgid "Separator"
+msgstr ""
+
 #: templates/analytics.php:362
 msgid "SERP Rank Tracker"
 msgstr ""
@@ -2448,9 +2896,13 @@ msgstr ""
 msgid "Service"
 msgstr ""
 
-#: templates/dashboard.php:185
-#: templates/dashboard.php:225
+#: templates/dashboard.php:247
+#: templates/dashboard.php:287
 msgid "Set Key"
+msgstr ""
+
+#: templates/settings.php:633
+msgid "Show on Front Page"
 msgstr ""
 
 #: templates/settings.php:154
@@ -2458,16 +2910,24 @@ msgstr ""
 msgid "Show/Hide Key"
 msgstr ""
 
+#: templates/bulk-editor.php:30
+msgid "Showing page %1$d of %2$d."
+msgstr ""
+
 #: templates/sitemaps.php:60
 msgid "Sitemap Contents & Taxonomies"
 msgstr ""
 
-#: templates/dashboard.php:317
+#: templates/dashboard.php:379
 msgid "Sitemap Embedded"
 msgstr ""
 
-#: templates/dashboard.php:268
+#: templates/dashboard.php:330
 msgid "Sitemap Settings"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:187
+msgid "Sitemaps are disabled in settings."
 msgstr ""
 
 #: templates/redirects.php:329
@@ -2487,7 +2947,7 @@ msgstr ""
 msgid "SLOT 1"
 msgstr ""
 
-#: templates/dashboard.php:157
+#: templates/dashboard.php:219
 msgid "Slot 1 &bull; Active"
 msgstr ""
 
@@ -2495,7 +2955,7 @@ msgstr ""
 msgid "SLOT 2"
 msgstr ""
 
-#: templates/dashboard.php:197
+#: templates/dashboard.php:259
 msgid "Slot 2 &bull; Failover"
 msgstr ""
 
@@ -2532,11 +2992,18 @@ msgstr ""
 msgid "Sold Out"
 msgstr ""
 
-#: includes/Api/RestController.php:294
+#: includes/Api/RestController.php:596
+#: includes/Api/RestController.php:624
+msgid "Sorry, you are not allowed to edit this attachment."
+msgstr ""
+
+#: includes/Api/RestController.php:322
+#: includes/Api/RestController.php:422
+#: includes/Api/RestController.php:487
 msgid "Sorry, you are not allowed to edit this post."
 msgstr ""
 
-#: includes/Api/RestController.php:442
+#: includes/Api/RestController.php:782
 msgid "Source and Target URLs are required."
 msgstr ""
 
@@ -2552,15 +3019,19 @@ msgstr ""
 msgid "Specify the original path and the destination destination URL."
 msgstr ""
 
+#: templates/dashboard.php:137
+msgid "Spend & Retention Settings"
+msgstr ""
+
 #: templates/settings.php:503
 msgid "Square logo, at least 112x112px. Used by Google Knowledge Panels."
 msgstr ""
 
-#: templates/dashboard.php:240
+#: templates/dashboard.php:302
 msgid "Standby Disabled"
 msgstr ""
 
-#: templates/dashboard.php:206
+#: templates/dashboard.php:268
 msgid "Standby Ready"
 msgstr ""
 
@@ -2580,6 +3051,8 @@ msgstr ""
 msgid "State / Region"
 msgstr ""
 
+#: templates/alt-text.php:51
+#: templates/bulk-editor.php:68
 #: templates/redirects.php:135
 msgid "Status"
 msgstr ""
@@ -2609,7 +3082,7 @@ msgid "Successfully submitted %d URL(s) to IndexNow engines (Bing, Yandex, Naver
 msgstr ""
 
 #: templates/settings.php:167
-msgid "Supports official endpoint, Groq (https://api.groq.com/openai/v1), Ollama (http://localhost:11434/v1), Together AI, or custom proxies."
+msgid "Supports official endpoints, Groq (https://api.groq.com/openai/v1), Ollama (http://localhost:11434/v1), Together AI, or custom proxies."
 msgstr ""
 
 #: templates/migration.php:30
@@ -2664,28 +3137,41 @@ msgstr ""
 msgid "Test Connection"
 msgstr ""
 
-#: templates/dashboard.php:179
-#: templates/dashboard.php:219
+#: templates/dashboard.php:241
+#: templates/dashboard.php:281
 msgid "Test Ping"
 msgstr ""
 
-#: includes/Admin/Assets.php:101
+#: includes/Admin/Assets.php:134
 msgid "Testing Connection..."
 msgstr ""
 
-#: includes/Api/RestController.php:238
+#: includes/Api/RestController.php:266
 msgid "The AI provider could not complete this request. Check your API credentials and error log, then try again."
 msgstr ""
 
-#: includes/Api/RestController.php:521
+#: includes/Modules/Media/AltTextManager.php:114
+#: includes/Modules/Media/AltTextManager.php:119
+msgid "The AI provider returned an empty alt text."
+msgstr ""
+
+#: includes/Api/RestController.php:522
+msgid "The AI provider returned an empty description."
+msgstr ""
+
+#: includes/Api/RestController.php:508
+msgid "The AI provider returned an empty title."
+msgstr ""
+
+#: includes/Api/RestController.php:861
 msgid "The CSV file is larger than the 5 MB import limit."
 msgstr ""
 
-#: includes/Api/RestController.php:528
+#: includes/Api/RestController.php:868
 msgid "The CSV must contain a header row and at least one redirect."
 msgstr ""
 
-#: includes/Api/RestController.php:541
+#: includes/Api/RestController.php:881
 msgid "The CSV must contain source_url and target_url columns."
 msgstr ""
 
@@ -2701,6 +3187,14 @@ msgstr ""
 msgid "Title Separator"
 msgstr ""
 
+#: templates/bulk-editor.php:46
+msgid "Titles + Descriptions"
+msgstr ""
+
+#: templates/bulk-editor.php:47
+msgid "Titles Only"
+msgstr ""
+
 #: templates/migration.php:50
 msgid "Titles, descriptions, focus keywords, redirects & settings."
 msgstr ""
@@ -2709,19 +3203,23 @@ msgstr ""
 msgid "Titles, multi-keywords, robots, redirects & verification."
 msgstr ""
 
-#: templates/dashboard.php:341
+#: templates/dashboard.php:403
 msgid "Toggle components on and off instantly without reloading."
+msgstr ""
+
+#: templates/dashboard.php:163
+msgid "Tokens"
 msgstr ""
 
 #: templates/dashboard.php:102
 msgid "Tokens Consumed"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:87
+#: includes/Admin/AdminMenu.php:105
 msgid "Tools — SEO World AI"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:88
+#: includes/Admin/AdminMenu.php:106
 msgid "Tools & Robots.txt"
 msgstr ""
 
@@ -2782,12 +3280,28 @@ msgstr ""
 msgid "Ultra-Fast XML Sitemaps"
 msgstr ""
 
+#: includes/Cli/CliCommand.php:77
+msgid "unavailable"
+msgstr ""
+
+#: includes/AI/AiProviderException.php:55
+msgid "Unknown HTTP transport error."
+msgstr ""
+
+#: includes/Cli/CliCommand.php:359
+msgid "Unknown migration source \"%1$s\". Available: %2$s"
+msgstr ""
+
 #: includes/Modules/Migration/MigrationEngine.php:84
 msgid "Unknown migration source: %s"
 msgstr ""
 
 #: templates/redirects.php:330
 msgid "Update target, code and status"
+msgstr ""
+
+#: includes/Cli/CliCommand.php:475
+msgid "Updated %d keyword(s)."
 msgstr ""
 
 #: includes/Modules/Schema/SchemaFields.php:128
@@ -2807,7 +3321,7 @@ msgstr ""
 msgid "Use same API Key and Base URL as Primary Engine"
 msgstr ""
 
-#: includes/Admin/Assets.php:71
+#: includes/Admin/Assets.php:97
 msgid "Use This"
 msgstr ""
 
@@ -2839,7 +3353,7 @@ msgstr ""
 msgid "View Live robots.txt"
 msgstr ""
 
-#: templates/dashboard.php:323
+#: templates/dashboard.php:385
 msgid "View robots.txt"
 msgstr ""
 
@@ -2853,6 +3367,14 @@ msgstr ""
 
 #: includes/Admin/AdminBar.php:70
 msgid "View XML Sitemap"
+msgstr ""
+
+#: templates/settings.php:601
+msgid "Visible breadcrumb trail settings and AI alt-text limits."
+msgstr ""
+
+#: templates/settings.php:608
+msgid "Visible Breadcrumbs"
 msgstr ""
 
 #: includes/Modules/Schema/SchemaTypes.php:116
@@ -2897,15 +3419,15 @@ msgstr ""
 msgid "XML Sitemap — Generated by SEO World AI"
 msgstr ""
 
-#: templates/dashboard.php:283
+#: templates/dashboard.php:345
 msgid "XML Sitemap Index"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:61
+#: includes/Admin/AdminMenu.php:79
 msgid "XML Sitemaps"
 msgstr ""
 
-#: includes/Admin/AdminMenu.php:60
+#: includes/Admin/AdminMenu.php:78
 msgid "XML Sitemaps — SEO World AI"
 msgstr ""
 
@@ -2922,7 +3444,7 @@ msgid "Yield"
 msgstr ""
 
 #: templates/settings.php:158
-msgid "Your credentials are encrypted and stored locally in your WordPress database. Zero intermediaries."
+msgid "Your credentials are encrypted and stored locally in your WordPress database. Leave blank to keep the saved key."
 msgstr ""
 
 #: templates/analytics.php:190

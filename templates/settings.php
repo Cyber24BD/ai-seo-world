@@ -150,21 +150,21 @@ if (empty($backup_model)) {
                             <label for="primary_api_key"><?php _e('API Secret Key', 'seo-world'); ?></label>
                             <div class="sw-form-field">
                                 <div class="sw-password-wrap">
-                                    <input type="password" name="seo_world[primary_api_key]" id="primary_api_key" value="<?php echo esc_attr($primary_key); ?>" class="regular-text" placeholder="sk-..." autocomplete="off" />
+                                    <input type="password" name="seo_world[primary_api_key]" id="primary_api_key" value="" class="regular-text" placeholder="<?php echo esc_attr($primary_key !== '' ? __('•••••••• (saved — leave blank to keep)', 'seo-world') : 'sk-...'); ?>" data-has-key="<?php echo $primary_key !== '' ? '1' : '0'; ?>" data-provider="<?php echo esc_attr($primary_provider); ?>" autocomplete="off" />
                                     <button type="button" class="sw-toggle-pw" title="<?php esc_attr_e('Show/Hide Key', 'seo-world'); ?>" tabindex="-1">
                                         <?php echo Icons::get('eye', 15); ?>
                                     </button>
                                 </div>
-                                <p class="description"><?php _e('Your credentials are encrypted and stored locally in your WordPress database. Zero intermediaries.', 'seo-world'); ?></p>
+                                <p class="description"><?php _e('Your credentials are encrypted and stored locally in your WordPress database. Leave blank to keep the saved key.', 'seo-world'); ?></p>
                             </div>
                         </div>
 
-                        <!-- Custom Base URL (Shown for OpenRouter, OpenAI, DeepSeek) -->
-                        <div class="sw-form-row" id="primary_base_url_row" style="<?php echo in_array($primary_provider, ['openrouter', 'openai', 'deepseek']) ? '' : 'display:none;'; ?>">
+                        <!-- Custom Base URL (Shown for all supported providers) -->
+                        <div class="sw-form-row" id="primary_base_url_row" style="<?php echo in_array($primary_provider, ['openrouter', 'openai', 'deepseek', 'anthropic', 'gemini']) ? '' : 'display:none;'; ?>">
                             <label for="primary_base_url"><?php _e('API Base URL', 'seo-world'); ?></label>
                             <div class="sw-form-field">
-                                <input type="text" name="seo_world[primary_base_url]" id="primary_base_url" value="<?php echo esc_attr($primary_base); ?>" class="large-text" placeholder="<?php echo $primary_provider === 'openrouter' ? 'https://openrouter.ai/api/v1' : ($primary_provider === 'deepseek' ? 'https://api.deepseek.com' : 'https://api.openai.com/v1'); ?>" style="font-family:monospace; font-size:12.5px;" />
-                                <p class="description" id="primary_base_url_desc"><?php _e('Supports official endpoint, Groq (https://api.groq.com/openai/v1), Ollama (http://localhost:11434/v1), Together AI, or custom proxies.', 'seo-world'); ?></p>
+                                <input type="text" name="seo_world[primary_base_url]" id="primary_base_url" value="<?php echo esc_attr($primary_base); ?>" class="large-text" placeholder="<?php echo esc_attr($primary_provider === 'anthropic' ? 'https://api.anthropic.com/v1' : ($primary_provider === 'gemini' ? 'https://generativelanguage.googleapis.com/v1beta' : ($primary_provider === 'deepseek' ? 'https://api.deepseek.com' : ($primary_provider === 'openrouter' ? 'https://openrouter.ai/api/v1' : 'https://api.openai.com/v1')))); ?>" style="font-family:monospace; font-size:12.5px;" />
+                                <p class="description" id="primary_base_url_desc"><?php _e('Supports official endpoints, Groq (https://api.groq.com/openai/v1), Ollama (http://localhost:11434/v1), Together AI, or custom proxies.', 'seo-world'); ?></p>
                             </div>
                         </div>
 
@@ -304,7 +304,7 @@ if (empty($backup_model)) {
                                 <label for="backup_api_key"><?php _e('Backup API Key', 'seo-world'); ?></label>
                                 <div class="sw-form-field">
                                     <div class="sw-password-wrap">
-                                        <input type="password" name="seo_world[backup_api_key]" id="backup_api_key" value="<?php echo esc_attr($backup_key); ?>" class="regular-text" placeholder="sk-..." autocomplete="off" />
+                                        <input type="password" name="seo_world[backup_api_key]" id="backup_api_key" value="" class="regular-text" placeholder="<?php echo esc_attr($backup_key !== '' ? __('•••••••• (saved — leave blank to keep)', 'seo-world') : 'sk-...'); ?>" data-has-key="<?php echo $backup_key !== '' ? '1' : '0'; ?>" data-provider="<?php echo esc_attr($backup_provider); ?>" autocomplete="off" />
                                         <button type="button" class="sw-toggle-pw" title="<?php esc_attr_e('Show/Hide Key', 'seo-world'); ?>" tabindex="-1">
                                             <?php echo Icons::get('eye', 15); ?>
                                         </button>
@@ -312,10 +312,10 @@ if (empty($backup_model)) {
                                 </div>
                             </div>
 
-                            <div class="sw-form-row" id="backup_base_url_row" style="<?php echo in_array($backup_provider, ['openrouter', 'openai', 'deepseek']) ? '' : 'display:none;'; ?>">
+                            <div class="sw-form-row" id="backup_base_url_row" style="<?php echo in_array($backup_provider, ['openrouter', 'openai', 'deepseek', 'anthropic', 'gemini']) ? '' : 'display:none;'; ?>">
                                 <label for="backup_base_url"><?php _e('Backup Base URL', 'seo-world'); ?></label>
                                 <div class="sw-form-field">
-                                    <input type="text" name="seo_world[backup_base_url]" id="backup_base_url" value="<?php echo esc_attr($backup_base); ?>" class="large-text" placeholder="<?php echo $backup_provider === 'openrouter' ? 'https://openrouter.ai/api/v1' : ($backup_provider === 'deepseek' ? 'https://api.deepseek.com' : 'https://api.openai.com/v1'); ?>" style="font-family:monospace; font-size:12.5px;" />
+                                    <input type="text" name="seo_world[backup_base_url]" id="backup_base_url" value="<?php echo esc_attr($backup_base); ?>" class="large-text" placeholder="<?php echo esc_attr($backup_provider === 'anthropic' ? 'https://api.anthropic.com/v1' : ($backup_provider === 'gemini' ? 'https://generativelanguage.googleapis.com/v1beta' : ($backup_provider === 'deepseek' ? 'https://api.deepseek.com' : ($backup_provider === 'openrouter' ? 'https://openrouter.ai/api/v1' : 'https://api.openai.com/v1')))); ?>" style="font-family:monospace; font-size:12.5px;" />
                                 </div>
                             </div>
                         </div>
@@ -552,6 +552,30 @@ if (empty($backup_model)) {
                     </div>
                 </div>
 
+                <div class="sw-form-row">
+                    <label for="ai_cache_ttl"><?php _e('AI Response Cache (Seconds)', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="number" name="seo_world[ai_cache_ttl]" id="ai_cache_ttl" value="<?php echo esc_attr($opts['ai_cache_ttl'] ?? 300); ?>" min="0" step="1" class="small-text" />
+                        <p class="description"><?php _e('Identical AI requests are served from cache for this many seconds, avoiding duplicate paid calls. Set to 0 to disable caching.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+
+                <div class="sw-form-row">
+                    <label for="ai_log_retention_days"><?php _e('AI Log Retention (Days)', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="number" name="seo_world[ai_log_retention_days]" id="ai_log_retention_days" value="<?php echo esc_attr($opts['ai_log_retention_days'] ?? 90); ?>" min="0" step="1" class="small-text" />
+                        <p class="description"><?php _e('Delete AI usage records older than this many days (pruned daily). Set to 0 to keep records until the row cap is reached.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+
+                <div class="sw-form-row">
+                    <label for="ai_log_max_rows"><?php _e('AI Log Max Rows', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="number" name="seo_world[ai_log_max_rows]" id="ai_log_max_rows" value="<?php echo esc_attr($opts['ai_log_max_rows'] ?? 5000); ?>" min="0" step="1" class="small-text" />
+                        <p class="description"><?php _e('Hard cap on stored AI usage records; the oldest rows are removed first. Set to 0 for no row cap.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+
                 <div class="sw-form-row" style="margin-bottom:0;">
                     <label><?php _e('Data on Uninstall', 'seo-world'); ?></label>
                     <div class="sw-form-field">
@@ -560,6 +584,74 @@ if (empty($backup_model)) {
                             <span><?php _e('Delete all plugin data when this plugin is uninstalled', 'seo-world'); ?></span>
                         </label>
                         <p class="description"><?php _e('Removes the redirects, 404 log, AI usage log, keyword tracker tables and every SEO meta field. Leave unchecked to keep your data.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION: Breadcrumbs & Image Alt Text -->
+        <div class="sw-card-panel">
+            <div class="sw-card-panel-header">
+                <div class="sw-panel-title-group">
+                    <div class="sw-panel-icon-circle">
+                        <?php echo Icons::get('link', 18); ?>
+                    </div>
+                    <div>
+                        <h2><?php _e('Breadcrumbs & Image Alt Text', 'seo-world'); ?></h2>
+                        <p><?php _e('Visible breadcrumb trail settings and AI alt-text limits.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sw-card-panel-body">
+                <div class="sw-form-row">
+                    <label><?php _e('Visible Breadcrumbs', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <label class="sw-checkbox-label" style="display:inline-flex; align-items:center; gap:8px; font-weight:600; cursor:pointer;">
+                            <input type="checkbox" name="seo_world[breadcrumbs_enabled]" id="breadcrumbs_enabled" value="1" <?php checked(!empty($opts['breadcrumbs_enabled'])); ?> />
+                            <span><?php _e('Enable the [seo_world_breadcrumbs] shortcode and SEO World Breadcrumbs block', 'seo-world'); ?></span>
+                        </label>
+                        <p class="description"><?php _e('Breadcrumbs reuse the same taxonomy trail as the BreadcrumbList schema.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+
+                <div class="sw-form-row">
+                    <label for="breadcrumbs_separator"><?php _e('Separator', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="text" name="seo_world[breadcrumbs_separator]" id="breadcrumbs_separator" value="<?php echo esc_attr($opts['breadcrumbs_separator'] ?? '/'); ?>" style="width: 80px; text-align: center;" />
+                    </div>
+                </div>
+
+                <div class="sw-form-row">
+                    <label for="breadcrumbs_home_label"><?php _e('Home Label', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="text" name="seo_world[breadcrumbs_home_label]" id="breadcrumbs_home_label" value="<?php echo esc_attr($opts['breadcrumbs_home_label'] ?? 'Home'); ?>" class="regular-text" />
+                    </div>
+                </div>
+
+                <div class="sw-form-row">
+                    <label><?php _e('Show on Front Page', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <label class="sw-checkbox-label" style="display:inline-flex; align-items:center; gap:8px; font-weight:600; cursor:pointer;">
+                            <input type="checkbox" name="seo_world[breadcrumbs_show_on_front]" id="breadcrumbs_show_on_front" value="1" <?php checked(!empty($opts['breadcrumbs_show_on_front'])); ?> />
+                            <span><?php _e('Render breadcrumbs on the front page when the shortcode or block is used', 'seo-world'); ?></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sw-form-row">
+                    <label for="alt_text_max_length"><?php _e('Alt Text Max Length', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="number" name="seo_world[alt_text_max_length]" id="alt_text_max_length" value="<?php echo esc_attr($opts['alt_text_max_length'] ?? 125); ?>" min="20" max="300" step="1" class="small-text" />
+                        <p class="description"><?php _e('Characters (20-300). Generated alt text is trimmed to this length.', 'seo-world'); ?></p>
+                    </div>
+                </div>
+
+                <div class="sw-form-row" style="margin-bottom:0;">
+                    <label for="alt_text_audit_limit"><?php _e('Alt Text Audit Limit', 'seo-world'); ?></label>
+                    <div class="sw-form-field">
+                        <input type="number" name="seo_world[alt_text_audit_limit]" id="alt_text_audit_limit" value="<?php echo esc_attr($opts['alt_text_audit_limit'] ?? 100); ?>" min="1" max="500" step="1" class="small-text" />
+                        <p class="description"><?php _e('Maximum number of images without alt text listed in the audit (1-500).', 'seo-world'); ?></p>
                     </div>
                 </div>
             </div>

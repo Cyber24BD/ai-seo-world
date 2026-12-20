@@ -5,7 +5,7 @@ Tags: seo, ai seo, rank math, yoast, schema, xml sitemap, redirections, chatgpt,
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,16 @@ Yes! SEO World AI includes a dedicated **1-Click Migration Wizard** under `SEO W
 Yes! The plugin fully integrates with both Gutenberg (Block Editor) and the Classic Editor.
 
 == Changelog ==
+
+= 1.7.0 =
+* New: AI engine refactor - one shared pipeline for text/JSON generation with structured provider errors, bounded retries with backoff, failover, and a short-lived response cache.
+* New: Per-model AI pricing in USD with provider-reported cost preferred, usage totals grouped by provider/model/action, and bounded AI log storage (retention days + row cap, pruned daily and opportunistically).
+* New: Bulk SEO Editor - edit SEO titles, meta descriptions and focus keywords for up to 50 posts at once, plus batch AI title/description generation with per-post permission checks and partial failure reporting.
+* New: Visible breadcrumbs - `[seo_world_breadcrumbs]` shortcode and `seo-world/breadcrumbs` block sharing the JSON-LD BreadcrumbList trail, with configurable separator, home label and front-page visibility.
+* New: AI image alt text - generate and edit attachment alt text from the media view, plus a capped audit of images missing alt text.
+* New: API keys encrypted at rest - AI provider keys, Bing Webmaster key, IndexNow key and Google Indexing JSON use sodium secretbox or OpenSSL AES-256-GCM with a key derived from WordPress salts via HKDF. Settings never echo stored secrets, blank secret submissions keep the saved value, and legacy plaintext values are migrated automatically.
+* New: WP-CLI support - `wp seo-world status | analyze <id> | audit-alt | sitemap | redirects prune | 404 prune | keywords refresh | ai-usage | prune | migrate yoast|rankmath`.
+* New: Settings for breadcrumbs and alt-text limits; new options for AI log retention and max rows.
 
 = 1.4.0 =
 * New: AI Spend Guard — a per-user hourly request limit (default 20) and a site-wide daily spend ceiling (default $5.00), both configurable under Settings -> AI Spend Guard & Data. Requests are refused before any provider call, so a Contributor can no longer drain the API balance.
